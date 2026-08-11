@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes - Panel Propietaria</title>
+    <link rel="stylesheet" href="clientes.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="contenedor-movil">
+        <!-- Barra Superior -->
+        <header class="header-dashboard">
+            <button class="btn-menu" id="btn-menu">☰</button>
+            <div class="logo-area">
+                <span class="logo-icono">👥</span>
+                <span class="logo-texto">Clientes</span>
+            </div>
+            <div class="avatar-propietaria">L</div>
+        </header>
+
+        <!-- Contenido Desplazable -->
+        <main class="dashboard-scroll">
+            
+            <!-- Botones de Filtro -->
+            <div class="contenedor-filtros">
+                <button class="filtro-btn activo" data-filtro="todos">👥 Todos</button>
+                <button class="filtro-btn" data-filtro="Directa">🚶 Directos</button>
+                <button class="filtro-btn" data-filtro="Con cita">📅 Con Cita</button>
+            </div>
+
+            <!-- Botón Registrar Cliente -->
+            <button class="btn-registrar-cliente" id="btn-mostrar-form">+ Registrar Cliente</button>
+
+            <!-- Formulario de Registro (Oculto por defecto) -->
+            <div class="seccion-bloque formulario-registro oculto" id="form-registro-container">
+                <h3 class="seccion-titulo">✨ Nuevo Registro de Cliente</h3>
+                <form id="form-nuevo-cliente">
+                    <div class="input-grupo">
+    <label>Nombre Completo *</label>
+    <input type="text" id="reg-nombre" placeholder="Nombre de la clienta" required>
+    <small id="error-nombre" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+</div>
+                    <div class="input-grupo">
+                        <label>Teléfono</label>
+                        <input type="text"  id="reg-telefono" placeholder="04120000000" required>
+                        <small id="error-telefono" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+
+                    </div>
+                    <div class="input-grupo">
+                        <label>Cédula</label>
+                        <input type="text" id="reg-cedula" placeholder="12345678" required>
+                        <small id="error-cedula" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+
+                    </div>
+                    <div class="input-grupo">
+                        <label>Tipo de Visita *</label>
+                        <select id="reg-tipo">
+                            <option value="Directa">🚶 Cliente Directo (Sin cita)</option>
+                            <option value="Con cita">📅 Con cita previa</option>
+                        </select>
+                    </div>
+                    <div class="input-grupo">
+                        <label>Servicio *</label>
+                        <select id="reg-servicio" required>
+                            <option value="">Seleccionar servicio</option>
+                            <!-- Se llena dinámicamente con JS -->
+                        </select>
+                    </div>
+                    <div class="input-grupo">
+                        <label>Horario / Fecha *</label>
+                        <select id="reg-horario" required>
+                            <option value="">Seleccionar horario</option>
+                            <!-- Se llena dinámicamente con JS -->
+                        </select>
+                    </div>
+                    <div class="input-grupo">
+                        <label>Total a Pagar ($)</label>
+                        <input type="number" step="0.01" id="reg-total" placeholder="0" required>
+                        <small id="error-total" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+
+                    </div>
+                    <div class="input-grupo">
+                        <label>Monto Pagado ($)</label>
+                        <input type="number" step="0.01" id="reg-pagado" placeholder="0">
+                        <small id="error-pagado" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+
+                    </div>
+                    <div class="input-grupo">
+                        <label>Notas</label>
+                        <input type="text" id="reg-nota" placeholder="Preferencias, alergias, etc.">
+                    </div>
+
+                    <div class="botones-form-accion">
+                        <button type="button" class="btn-cancelar" id="btn-cancelar-form">Cancelar</button>
+                        <button type="submit" class="btn-guardar">💾 Registrar</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Contenedor Dinámico de Tarjetas de Clientes -->
+            <div id="contenedor-clientes">
+                <!-- Se llena mediante clientes.js -->
+            </div>
+            
+        </main>
+        
+        <!-- ================= PANEL DE CONFIRMACIÓN ELIMINAR ================= -->
+        <div class="modal-eliminar-overlay oculto" id="modal-eliminar">
+            <div class="modal-eliminar-card">
+                <div class="modal-eliminar-icono">🗑️</div>
+                <h3>¿Deseas eliminar este cliente?</h3>
+                <p>Esta acción borrará el registro del sistema de forma permanente.</p>
+                <div class="modal-eliminar-botones">
+                    <button class="btn-modal-no" id="btn-no-eliminar">No</button>
+                    <button class="btn-modal-si" id="btn-si-eliminar">Sí, eliminar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MENÚ LATERAL (DRAWER) ================= -->
+        <div class="menu-overlay oculto" id="menu-overlay">
+            <nav class="menu-lateral">
+                <div class="menu-header">
+                    <div class="contenedor-logo-menu">
+                        <span class="icono-logo-menu">💅</span>
+                        <h2 class="texto-logo-menu">The <span>Glam</span></h2>
+                    </div>
+                    <p class="sub-menu-admin">Panel de Administración</p>
+                </div>
+
+                <div class="menu-opciones">
+                    <a href="cuenta.html" class="menu-item">
+                        <span class="menu-icono">📊</span> Inicio
+                    </a>
+                    <a href="catalogo.html" class="menu-item">
+                        <span class="menu-icono">✨</span> Catálogo
+                    </a>
+                    <a href="horarios.html" class="menu-item">
+                        <span class="menu-icono">📅</span> Horarios
+                    </a>
+                    <a href="clientes.html" class="menu-item activo">
+                        <span class="menu-icono">👥</span> Clientes
+                    </a>
+                    <a href="pagos.html" class="menu-item">
+                        <span class="menu-icono">💰</span> Pagos
+                    </a>
+                </div>
+
+                <div class="menu-footer">
+                    <div class="sesion-activa-caja">
+                        <p class="sesion-titulo-small">Sesión activa</p>
+                        <p class="sesion-nombre-propietaria">👑 Linyerbis Duran</p>
+                    </div>
+                    <button class="btn-cerrar-sesion" id="btn-cerrar-sesion">
+                        🚪 Cerrar Sesión
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <script src="clientes.js"></script>
+</body>
+</html>

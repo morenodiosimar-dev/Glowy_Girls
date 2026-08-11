@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagos - Panel de Control</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- CSS Personalizado -->
+    <link rel="stylesheet" href="pagos.css">
+</head>
+<body>
+
+    <!-- Contenedor móvil principal (idéntico al de cuenta.html / inicio) -->
+    <div class="contenedor-movil">
+
+        <!-- Cabecera superior -->
+        <header class="header-dashboard">
+            <button class="btn-menu" id="menu-toggle">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="logo-area">
+                <span>💰</span> Pagos
+            </div>
+            <div class="avatar-propietaria">L</div>
+        </header>
+
+        <!-- ================= MENÚ LATERAL (DRAWER) ================= -->
+        <div class="menu-overlay oculto" id="menu-overlay">
+            <nav class="menu-lateral">
+                <div class="menu-header">
+                    <div class="contenedor-logo-menu">
+                        <span class="icono-logo-menu">💅</span>
+                        <h2 class="texto-logo-menu">The <span>Glam</span></h2>
+                    </div>
+                    <p class="sub-menu-admin">Panel de Administración</p>
+                </div>
+
+                <div class="menu-opciones">
+                    <a href="cuenta.html" class="menu-item">
+                        <span class="menu-icono">📊</span> Inicio
+                    </a>
+                    <a href="catalogo.html" class="menu-item">
+                        <span class="menu-icono">✨</span> Catálogo
+                    </a>
+                    <a href="horarios.html" class="menu-item">
+                        <span class="menu-icono">📅</span> Horarios
+                    </a>
+                    <a href="clientes.html" class="menu-item">
+                        <span class="menu-icono">👥</span> Clientes
+                    </a>
+                    <!-- ✅ Clase activo correctamente en Pagos -->
+                    <a href="pagos.html" class="menu-item activo">
+                        <span class="menu-icono">💰</span> Pagos
+                    </a>
+                </div>
+
+                <div class="menu-footer">
+                    <div class="sesion-activa-caja">
+                        <p class="sesion-titulo-small">Sesión activa</p>
+                        <p class="sesion-nombre-propietaria">👑 Linyerbis Duran</p>
+                    </div>
+                    <button class="btn-cerrar-sesion" id="btn-cerrar-sesion">
+                        🚪 Cerrar Sesión
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Contenedor con scroll interno y barra personalizada -->
+        <div class="dashboard-scroll">
+
+            <!-- Tarjetas Superiores de Resumen -->
+            <div class="row text-center mb-2 g-2">
+                <div class="col-4">
+                    <div class="card p-3 shadow-sm border-0 rounded-4 card-resumen" style="background: #ffffff;">
+                        <h5 class="fw-bold mb-1" id="lbl-total-facturado" style="color: #2b1b1f;">$0.00</h5>
+                        <small class="text-muted" style="font-size: 0.70rem;">Total Facturado</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card p-3 shadow-sm border-0 rounded-4 card-resumen" style="background: #fff0f3;">
+                        <h5 class="fw-bold mb-1 text-danger" id="lbl-total-cobrado">$0.00</h5>
+                        <small class="text-muted" style="font-size: 0.70rem;">Total Cobrado</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card p-3 shadow-sm border-0 rounded-4 card-resumen" style="background: #fdf5e6;">
+                        <h5 class="fw-bold mb-1" id="lbl-por-cobrar" style="color: #bfa15f;">$0.00</h5>
+                        <small class="text-muted" style="font-size: 0.70rem;">Por Cobrar</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros por Estado -->
+            <div class="p-2 mb-2 rounded-pill d-flex justify-content-around shadow-sm" style="background: #fce8ec;">
+                <button class="btn btn-sm rounded-pill px-3 fw-bold filtro-btn active" data-filtro="todos" style="background:linear-gradient(135deg, #e91e63 0%, #ff6f61 100%); color: white;">📋 Todos</button>
+                <button class="btn btn-sm rounded-pill px-3 filtro-btn text-dark fw-semibold" data-filtro="Pagado">✅ Pagados</button>
+                <button class="btn btn-sm rounded-pill px-3 filtro-btn text-dark fw-semibold" data-filtro="Pendiente">⏳ Pendientes</button>
+                <button class="btn btn-sm rounded-pill px-3 filtro-btn text-dark fw-semibold" data-filtro="Parcial">🔸 Parciales</button>
+            </div>
+
+            <!-- Contenedor Dinámico de la Lista de Pagos -->
+            <div id="lista-pagos-container" class="d-flex flex-column gap-2">
+                <!-- Las tarjetas se inyectarán aquí mediante JavaScript -->
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- JavaScript Principal -->
+    <script src="pagos.js"></script>
+</body>
+</html>

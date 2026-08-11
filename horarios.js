@@ -1,0 +1,250 @@
+document.addEventListener("DOMContentLoaded", async () => {
+    const contenedorHorarios = document.getElementById("contenedor-fechas-horarios");
+    const formAgregar = document.getElementById("form-agregar-horario");
+    const inputFecha = document.getElementById("input-fecha");
+
+    const hoyStr = new Date().toISOString().split('T')[0];
+    if (inputFecha) {
+        inputFecha.setAttribute("min", hoyStr);
+    }
+
+    const displayHora = document.getElementById("display-hora");
+    const dropdownReloj = document.getElementById("dropdown-reloj");
+    const textoHoraSeleccionada = document.getElementById("texto-hora-seleccionada");
+    const inputHoraValor = document.getElementById("input-hora-valor");
+    
+    const colHoras = document.getElementById("col-horas");
+    const colMinutos = document.getElementById("col-minutos");
+    const colAmpm = document.getElementById("col-ampm");
+
+    let horaSel = "09";
+    let minutoSel = "00";
+    let ampmSel = "a. m.";
+
+    for (let i = 1; i <= 12; i++) {
+        let hStr = i < 10 ? "0" + i : "" + i;
+        let div = document.createElement("div");
+        div.className = `opcion-tiempo ${hStr === "09" ? "seleccionado" : ""}`;
+        div.textContent = hStr;
+        div.addEventListener("click", (e) => {
+            e.stopPropagation();
+            colHoras.querySelectorAll(".opcion-tiempo").forEach(el => el.classList.remove("seleccionado"));
+            div.classList.add("seleccionado");
+            horaSel = hStr;
+            actualizarHoraVisual();
+        });
+        colHoras.appendChild(div);
+    }
+
+    for (let i = 0; i < 60; i += 5) {
+        let mStr = i < 10 ? "0" + i : "" + i;
+        let div = document.createElement("div");
+        div.className = `opcion-tiempo ${mStr === "00" ? "seleccionado" : ""}`;
+        div.textContent = mStr;
+        div.addEventListener("click", (e) => {
+            e.stopPropagation();
+            colMinutos.querySelectorAll(".opcion-tiempo").forEach(el => el.classList.remove("seleccionado"));
+            div.classList.add("seleccionado");
+            minutoSel = mStr;
+            actualizarHoraVisual();
+        });
+        colMinutos.appendChild(div);
+    }
+
+    colAmpm.querySelectorAll(".opcion-tiempo").forEach(item => {
+        item.addEventListener("click", (e) => {
+            e.stopPropagation();
+            colAmpm.querySelectorAll(".opcion-tiempo").forEach(el => el.classList.remove("seleccionado"));
+            item.classList.add("seleccionado");
+            ampmSel = item.getAttribute("data-val");
+            actualizarHoraVisual();
+        });
+    });
+
+    function actualizarHoraVisual() {
+        textoHoraSeleccionada.textContent = `${horaSel}:${minutoSel} ${ampmSel}`;
+        let h24 = parseInt(horaSel);
+        if (ampmSel === "p. m." && h24 < 12) h24 += 12;
+        if (ampmSel === "a. m." && h24 === 12) h24 = 0;
+        let h24Str = h24 < 10 ? "0" + h24 : "" + h24;
+        inputHoraValor.value = `${h24Str}:${minutoSel}`;
+    }
+
+    displayHora.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropdownReloj.classList.toggle("oculto");
+    });
+
+    document.addEventListener("click", () => {
+        dropdownReloj.classList.add("oculto");
+    });
+
+    dropdownReloj.addEventListener("click", (e) => {
+        e.stopPropagation();
+    });
+
+    // Función auxiliar para formatear hora a 12h (AM/PM)
+    function formatearHoraAMPM(horaStr) {
+        if (!horaStr) return "";
+        const partes = horaStr.substring(0, 5).split(':');
+        let h = parseInt(partes[0]);
+        const m = partes[1];
+        const ampm = h >= 12 ? 'p. m.' : 'a. m.';
+        h = h % 12;
+        h = h ? h : 12;
+        const hStr = h < 10 ? '0' + h : h;
+        return `${hStr}:${m} ${ampm}`;
+    }
+
+    function formatearFechaLegible(fechaStr) {
+        const [anio, mes, dia] = fechaStr.split('-');
+        const fecha = new Date(anio, mes - 1, dia);
+        const opciones = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+        let texto = fecha.toLocaleDateString('es-ES', opciones);
+        return texto.replace(/^\w/, c => c.toUpperCase());
+    }
+
+    let horariosGlobalesCache = [];
+
+    async function cargarHorarios() {
+        try {
+            const respuesta = await fetch('/api/horarios');
+            horariosGlobalesCache = await respuesta.json();
+
+            contenedorHorarios.innerHTML = "";
+
+            const agrupados = {};
+            horariosGlobalesCache.forEach(item => {
+                const fechaLimpia = item.fecha.split('T')[0];
+                if (!agrupados[fechaLimpia]) {
+                    agrupados[fechaLimpia] = [];
+                }
+                agrupados[fechaLimpia].push(item);
+            });
+
+            let hayHorariosVisibles = false;
+
+            for (const [fecha, lista] of Object.entries(agrupados)) {
+                if (fecha < hoyStr) {
+                    continue; 
+                }
+
+                hayHorariosVisibles = true;
+                const tarjetaFecha = document.createElement("div");
+                tarjetaFecha.className = "bloque-fecha-card";
+
+                let chipsHTML = lista.map(h => {
+                    const estadoClase = h.disponible ? "disponible" : "no-disponible";
+                    const iconoEstado = h.disponible ? '✅ 🔓' : '🔒 🔑';
+                    const horaLegible = formatearHoraAMPM(h.hora);
+
+                    return `
+                        <div class="chip-horario ${estadoClase}">
+                            <span>⏰ ${horaLegible}</span>
+                            <span>${iconoEstado}</span>
+                            <button class="btn-eliminar-chip" data-id="${h.id}">✕</button>
+                        </div>
+                    `;
+                }).join('');
+
+                tarjetaFecha.innerHTML = `
+                    <h4 class="fecha-titulo-seccion">📅 ${formatearFechaLegible(fecha)}</h4>
+                    <div class="grid-chips-horarios">
+                        ${chipsHTML}
+                    </div>
+                `;
+
+                contenedorHorarios.appendChild(tarjetaFecha);
+            }
+
+            if (!hayHorariosVisibles) {
+                contenedorHorarios.innerHTML = `<p style="text-align:center; color:#a0aec0; padding:20px; font-size:0.85rem;">No hay horarios activos disponibles a partir de hoy.</p>`;
+            }
+
+            document.querySelectorAll(".btn-eliminar-chip").forEach(btn => {
+                btn.addEventListener("click", async (e) => {
+                    const idHorario = e.target.getAttribute("data-id");
+                    await eliminarHorario(idHorario);
+                });
+            });
+
+        } catch (error) {
+            console.error("Error al cargar horarios:", error);
+        }
+    }
+
+    async function eliminarHorario(id) {
+        try {
+            const res = await fetch(`/api/horarios/${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                cargarHorarios();
+            }
+        } catch (error) {
+            console.error("Error al eliminar el horario:", error);
+        }
+    }
+
+    if (formAgregar) {
+        formAgregar.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const fecha = inputFecha.value;
+            const hora = document.getElementById("input-hora-valor").value; // Formato 24h ej "22:00"
+
+            if (fecha < hoyStr) {
+                alert("⚠️ No puedes registrar horarios en una fecha ya pasada. Selecciona una fecha válida.");
+                inputFecha.value = "";
+                return;
+            }
+
+            // VALIDACIÓN DE DUPLICADOS EN LA LISTA
+            const horaCorta = hora.substring(0, 5);
+            const yaExiste = horariosGlobalesCache.some(h => {
+                const fDb = h.fecha.split('T')[0];
+                const hDb = h.hora.substring(0, 5);
+                return fDb === fecha && hDb === horaCorta;
+            });
+
+            if (yaExiste) {
+                alert("⚠️ Esta hora ya se encuentra agendada en el sistema para esta fecha.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/horarios', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fecha, hora, disponible: true })
+                });
+
+                if (res.ok) {
+                    formAgregar.reset();
+                    inputFecha.setAttribute("min", hoyStr);
+                    cargarHorarios();
+                }
+            } catch (error) {
+                console.error("Error al agregar horario:", error);
+            }
+        });
+    }
+
+    cargarHorarios();
+
+    const btnMenu = document.getElementById("btn-menu");
+    const menuOverlay = document.getElementById("menu-overlay");
+    const btnCerrarSesion = document.getElementById("btn-cerrar-sesion");
+
+    if (btnMenu && menuOverlay) {
+        btnMenu.addEventListener("click", () => menuOverlay.classList.remove("oculto"));
+        menuOverlay.addEventListener("click", (e) => {
+            if (e.target === menuOverlay) menuOverlay.classList.add("oculto");
+        });
+    }
+
+    if (btnCerrarSesion) {
+        btnCerrarSesion.addEventListener("click", () => {
+            window.location.href = "bienvenido.html";
+        });
+    }
+});

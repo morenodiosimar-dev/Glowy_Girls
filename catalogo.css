@@ -1,0 +1,482 @@
+/* Contenedor del catálogo */
+.contenido-catalogo {
+    padding: 20px;
+    padding-bottom: 40px;
+}
+
+/* Pestañas de categorías */
+.contenedor-pestanas {
+    display: flex;
+    background-color: #fce4ec;
+    border-radius: 30px;
+    padding: 5px;
+    margin-bottom: 20px;
+}
+
+.pestana {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #880e4f;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.pestana.active {
+    background: linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3);
+}
+
+/* Botón Nuevo Servicio */
+.btn-nuevo-servicio {
+    width: 100%;
+    background:linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 12px rgba(216, 27, 96, 0.25);
+}
+
+/* Tarjetas de Servicios */
+.lista-servicios {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.tarjeta-servicio {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+    position: relative;
+    border: 1px solid #f8bbd0;
+}
+
+.etiqueta-popular {
+    background: linear-gradient(135deg, #fbc02d, #ffa000);
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.servicio-info h3 {
+    font-size: 18px;
+    color: #4a154b;
+    margin: 5px 0;
+}
+
+.servicio-info p {
+    font-size: 13px;
+    color: #7f8c8d;
+    margin-bottom: 15px;
+}
+
+.servicio-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #fce4ec;
+    padding-top: 12px;
+}
+
+.servicio-precio {
+    font-size: 18px;
+    font-weight: bold;
+    color: #d81b60;
+}
+
+.servicio-precio span {
+    font-size: 12px;
+    color: #95a5a6;
+    font-weight: normal;
+}
+
+.acciones-servicio {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-accion {
+    background: #fce4ec;
+    border: none;
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.btn-accion.eliminar {
+    background: #ffebee;
+}
+
+/* ================= MENÚ LATERAL (DRAWER) IDÉNTICO A CUENTA.CSS ================= */
+.menu-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    justify-content: flex-start;
+    transition: opacity 0.3s ease;
+    border-radius: 35px;
+    overflow: hidden;
+}
+
+.menu-lateral {
+    width: 82%;
+    height: 100%;
+    background: #4A2535;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 25px 20px;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.3);
+    animation: deslizarMenu 0.3s ease;
+}
+
+@keyframes deslizarMenu {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+
+.menu-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 15px;
+}
+
+.contenedor-logo-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icono-logo-menu {
+    font-size: 1.4rem;
+}
+
+.texto-logo-menu {
+    font-size: 1.3rem;
+    color: #ffb6c1;
+    font-style: italic;
+    font-family: 'Poppins', sans-serif;
+}
+
+.texto-logo-menu span {
+    color: #ff69b4;
+}
+
+.sub-menu-admin {
+    font-size: 0.75rem;
+    color: #d8b4c2;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+}
+
+.menu-opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-grow: 1;
+    margin-top: 20px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    color: #f3e8ed;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: background 0.2s;
+    list-style: none;
+}
+
+.menu-item:hover, .menu-item.activo {
+    background: linear-gradient(135deg, rgba(233, 30, 99, 0.4) 0%, rgba(255, 105, 180, 0.2) 100%);
+    border: 1px solid rgba(255, 182, 193, 0.3);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.menu-icono {
+    font-size: 1.1rem;
+}
+
+.menu-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sesion-activa-caja {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 182, 193, 0.2);
+    padding: 10px 14px;
+    border-radius: 14px;
+}
+
+.sesion-titulo-small {
+    font-size: 0.7rem;
+    color: #d8b4c2;
+}
+
+.sesion-nombre-propietaria {
+    font-size: 0.88rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.btn-cerrar-sesion {
+    width: 100%;
+    background: transparent;
+    border: 1px solid rgba(255, 182, 193, 0.4);
+    color: #ffb6c1;
+    padding: 12px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-cerrar-sesion:hover {
+    background: rgba(233, 30, 99, 0.3);
+    color: white;
+    border-color: #e91e63;
+}
+
+/* Ocultar el menú por defecto */
+.menu-overlay.oculto {
+    display: none;
+}
+/* Estilos adicionales para el Formulario y Modal de Eliminación */
+.tarjeta-formulario-servicio {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 6px 18px rgba(216, 27, 96, 0.1);
+    margin-bottom: 25px;
+    border: 1px solid #f8bbd0;
+    animation: desplegarForm 0.3s ease;
+}
+
+@keyframes desplegarForm {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.tarjeta-formulario-servicio.oculto {
+    display: none;
+}
+
+.form-header-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.form-header-titulo h3 {
+    font-size: 18px;
+    color: #880e4f;
+    margin: 0;
+    font-weight: bold;
+}
+
+.form-label-custom {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    color: #4a154b;
+    margin-bottom: 6px;
+}
+
+.form-input-custom {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #f8bbd0;
+    border-radius: 14px;
+    font-size: 14px;
+    color: #333;
+    background-color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+}
+
+.form-input-custom:focus {
+    border-color: #d81b60;
+    box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.1);
+}
+
+.form-check-custom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 15px 0 20px 0;
+    font-size: 14px;
+    color: #4a154b;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.form-check-custom input {
+    width: 18px;
+    height: 18px;
+    accent-color: #d81b60;
+    cursor: pointer;
+}
+
+.form-botones-acciones {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-cancelar-form {
+    flex: 1;
+    background: #e8d7be;
+    color: #5c4033;
+    border: none;
+    padding: 12px;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-cancelar-form:hover {
+    background: #dfcaaa;
+}
+
+.btn-guardar-form {
+    flex: 1;
+    background: linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(216, 27, 96, 0.25);
+    transition: background 0.2s;
+}
+
+.btn-guardar-form:hover {
+    background-color: #ad1457;
+}
+
+/* Modal de Confirmación de Eliminación */
+.modal-eliminar-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    border-radius: 35px;
+}
+
+.modal-eliminar-overlay.oculto {
+    display: none;
+}
+
+.modal-eliminar-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 320px;
+    padding: 25px 20px;
+    border-radius: 24px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border: 1px solid #f8bbd0;
+    animation: escalaModal 0.25s ease;
+}
+
+@keyframes escalaModal {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.modal-eliminar-icono {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.modal-eliminar-card h3 {
+    font-size: 1.1rem;
+    color: #4a154b;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.modal-eliminar-card p {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+    line-height: 1.4;
+}
+
+.modal-eliminar-botones {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-modal-no {
+    flex: 1;
+    background: #fce4ec;
+    color: #d81b60;
+    border: none;
+    padding: 10px;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-modal-si {
+    flex: 1;
+    background: #d81b60;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}

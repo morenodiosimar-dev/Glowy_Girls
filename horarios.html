@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horarios - Panel Propietaria</title>
+    <link rel="stylesheet" href="horarios.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="contenedor-movil">
+        <!-- Barra Superior -->
+        <header class="header-dashboard">
+            <button class="btn-menu" id="btn-menu">☰</button>
+            <div class="logo-area">
+                <span class="logo-icono">📅</span>
+                <span class="logo-texto">Horarios</span>
+            </div>
+            <div class="avatar-propietaria">L</div>
+        </header>
+
+        <!-- Contenido Desplazable -->
+        <main class="dashboard-scroll">
+            
+            <!-- Tarjeta para Agregar Nuevo Horario -->
+            <section class="tarjeta-formulario">
+                <h3 class="titulo-form">➕ Agregar Nuevo Horario</h3>
+                <form id="form-agregar-horario">
+                    <div class="grupo-input">
+                        <label>Fecha</label>
+                        <div class="input-personalizado">
+                            <input type="date" id="input-fecha" required>
+                        </div>
+                        <small id="error-fecha" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+                    </div>
+
+                    <div class="grupo-input">
+    <label>Hora</label>
+    <div class="input-personalizado" id="selector-hora-custom">
+        <div class="input-display" id="display-hora">
+            <span id="texto-hora-seleccionada">09:00 a. m.</span>
+            <span class="icono-reloj">🕒</span>
+        </div>
+        <!-- Menú desplegable flotante de columnas -->
+        <div class="dropdown-reloj oculto" id="dropdown-reloj">
+            <div class="columna-scroll" id="col-horas">
+                <!-- Se llena con JS -->
+            </div>
+            <div class="columna-scroll" id="col-minutos">
+                <!-- Se llena con JS -->
+            </div>
+            <div class="columna-scroll" id="col-ampm">
+                <div class="opcion-tiempo seleccionado" data-val="a. m.">a. m.</div>
+                <div class="opcion-tiempo" data-val="p. m.">p. m.</div>
+            </div>
+        </div>
+    </div>
+    <!-- Input oculto para enviar el valor real a la BD en formato 24h (ej. 14:00) -->
+    <input type="hidden" id="input-hora-valor" value="09:00" required>
+</div>
+
+                    <button type="submit" class="btn-agregar">+ Agregar</button>
+                </form>
+            </section>
+
+            <!-- Contenedor Dinámico de Horarios Agrupados por Fecha -->
+            <div id="contenedor-fechas-horarios">
+                <!-- Se inyecta dinámicamente desde horarios.js -->
+            </div>
+
+        </main>
+
+        <!-- ================= MENÚ LATERAL (DRAWER) ================= -->
+        <div class="menu-overlay oculto" id="menu-overlay">
+            <nav class="menu-lateral">
+                <div class="menu-header">
+                    <div class="contenedor-logo-menu">
+                        <span class="icono-logo-menu">💅</span>
+                        <h2 class="texto-logo-menu">The <span>Glam</span></h2>
+                    </div>
+                    <p class="sub-menu-admin">Panel de Administración</p>
+                </div>
+
+                <div class="menu-opciones">
+                    <a href="cuenta.html" class="menu-item">
+                        <span class="menu-icono">📊</span> Inicio
+                    </a>
+                    <a href="catalogo.html" class="menu-item">
+                        <span class="menu-icono">✨</span> Catálogo
+                    </a>
+                    <a href="horarios.html" class="menu-item activo">
+                        <span class="menu-icono">📅</span> Horarios
+                    </a>
+                    <a href="clientes.html" class="menu-item">
+                        <span class="menu-icono">👥</span> Clientes
+                    </a>
+                    <a href="pagos.html" class="menu-item">
+                        <span class="menu-icono">💰</span> Pagos
+                    </a>
+                </div>
+
+                <div class="menu-footer">
+                    <div class="sesion-activa-caja">
+                        <p class="sesion-titulo-small">Sesión activa</p>
+                        <p class="sesion-nombre-propietaria">👑 Linyerbis Duran</p>
+                    </div>
+                    <button class="btn-cerrar-sesion" id="btn-cerrar-sesion">
+                        🚪 Cerrar Sesión
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <script src="horarios.js"></script>
+</body>
+</html>

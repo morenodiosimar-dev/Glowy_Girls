@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - Cuenta Propietaria</title>
+    <link rel="stylesheet" href="cuenta.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="contenedor-movil">
+        <!-- Barra Superior -->
+        <header class="header-dashboard">
+            <button class="btn-menu" id="btn-menu">☰</button>
+            <div class="logo-area">
+                <span class="logo-icono">📊</span>
+                <span class="logo-texto">Inicio</span>
+            </div>
+            <div class="avatar-propietaria">L</div>
+        </header>
+
+        <!-- Contenido Desplazable -->
+        <main class="dashboard-scroll">
+            
+            <!-- Tarjeta de Bienvenida -->
+            <section class="tarjeta-bienvenida">
+                <p class="sub-bienvenida">¡Bienvenida de vuelta! 🌸</p>
+                <h1 class="titulo-bienvenida">Hola, Linyerbis 👑</h1>
+                <p class="desc-bienvenida">Aquí tienes el resumen de tu nails studio hoy.</p>
+            </section>
+
+            <!-- Tarjetas de Estadísticas Principales -->
+            <div class="grid-stats">
+                <div class="stat-card pink-soft">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-info">
+                        <h2 class="stat-numero" id="ingresos-totales">$92.00</h2>
+                        <p class="stat-etiqueta">Ingresos Totales</p>
+                    </div>
+                </div>
+
+                <div class="stat-card yellow-soft">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-info">
+                        <h2 class="stat-numero" id="pagos-pendientes">$50.00</h2>
+                        <p class="stat-etiqueta">Pagos Pendientes</p>
+                    </div>
+                </div>
+
+                <div class="stat-card purple-soft">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h2 class="stat-numero" id="total-clientes">4</h2>
+                        <p class="stat-etiqueta">Total Clientes</p>
+                    </div>
+                </div>
+
+                <div class="stat-card lavender-soft">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <h2 class="stat-numero" id="citas-pendientes">1</h2>
+                        <p class="stat-etiqueta">Citas Pendientes</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Clientes Recientes -->
+            <section class="seccion-bloque">
+                <h3 class="seccion-titulo">👥 Clientes Recientes</h3>
+                <div class="lista-clientes" id="lista-clientes-container">
+                    <!-- Dinámico desde JS -->
+                </div>
+            </section>
+
+            <!-- Sección: Próximas Citas -->
+            <section class="seccion-bloque">
+                <h3 class="seccion-titulo">📅 Próximas Citas</h3>
+                <div class="lista-citas" id="lista-citas-container">
+                    <!-- Dinámico desde JS -->
+                </div>
+            </section>
+
+            <!-- Estadísticas Inferiores (Directos vs Cita Previa) -->
+            <div class="grid-stats-footer">
+                <div class="stat-card-footer pink-light">
+                    <span class="footer-icon">🚶‍♀️</span>
+                    <h2 class="stat-numero-footer" id="clientes-directos">2</h2>
+                    <p class="stat-etiqueta-footer">Clientes Directos</p>
+                </div>
+
+                <div class="stat-card-footer yellow-light">
+                    <span class="footer-icon">📱</span>
+                    <h2 class="stat-numero-footer" id="cita-previa">2</h2>
+                    <p class="stat-etiqueta-footer">Con Cita Previa</p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ================= MENÚ LATERAL (DRAWER) ================= -->
+        <div class="menu-overlay oculto" id="menu-overlay">
+            <nav class="menu-lateral">
+                <div class="menu-header">
+                    <div class="contenedor-logo-menu">
+                        <span class="icono-logo-menu">💅</span>
+                        <h2 class="texto-logo-menu">The <span>Glam</span></h2>
+                    </div>
+                    <p class="sub-menu-admin">Panel de Administración</p>
+                </div>
+
+                <div class="menu-opciones">
+                    <a href="#" class="menu-item activo">
+                        <span class="menu-icono">📊</span> Inicio
+                    </a>
+                    <a href="catalogo.html" class="menu-item">
+                        <span class="menu-icono">✨</span> Catálogo
+                    </a>
+                    <a href="horarios.html" class="menu-item">
+                        <span class="menu-icono">📅</span> Horarios
+                    </a>
+                    <a href="clientes.html" class="menu-item">
+                        <span class="menu-icono">👥</span> Clientes
+                    </a>
+                    <a href="pagos.html" class="menu-item">
+                        <span class="menu-icono">💰</span> Pagos
+                    </a>
+                </div>
+
+                <div class="menu-footer">
+                    <div class="sesion-activa-caja">
+                        <p class="sesion-titulo-small">Sesión activa</p>
+                        <p class="sesion-nombre-propietaria">👑 Linyerbis Duran</p>
+                    </div>
+                    <button class="btn-cerrar-sesion" id="btn-cerrar-sesion">
+                        🚪 Cerrar Sesión
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <script src="cuenta.js"></script>
+</body>
+</html>

@@ -1,0 +1,448 @@
+const express = require('express');
+const path = require('path');
+const mysql = require('mysql2'); 
+const app = express();
+const PORT = 3000;
+
+// Middleware para leer JSON en el body (debe ir antes de las rutas)
+app.use(express.json());
+
+// Configuración de la conexión a tu base de datos MySQL
+const db = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',       // Cambia por tu usuario de MySQL
+    password: '',       // Cambia por tu contraseña de MySQL
+    database: 'lin'     // El nombre de tu base de datos
+});
+
+db.connect(err => {
+    if (err) {
+        console.error('Error al conectar a la base de datos MySQL:', err);
+        return;
+    }
+    console.log('¡Conectado exitosamente a la base de datos MySQL!');
+});
+
+// Servir archivos estáticos
+app.use(express.static(path.join(__dirname)));
+
+// Ruta raíz para que abra directamente la página de bienvenida
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'bienvenido.html'));
+});
+
+// ==========================================
+// API ENDPOINT: DASHBOARD 
+// ==========================================
+app.get('/api/dashboard', (req, res) => {
+    // 1. Consultar totales generales y contadores de clientes (Directos vs Cita Previa)
+    const queryStats = `
+        SELECT 
+            COALESCE(SUM(monto_total), 0) AS ingresosTotales,
+            COALESCE(SUM(monto_total - monto_pagado), 0) AS pagosPendientes,
+            COUNT(*) AS totalClientes,
+            SUM(CASE WHEN tipo_cita = 'Directa' THEN 1 ELSE 0 END) AS clientesDirectos,
+            SUM(CASE WHEN tipo_cita != 'Directa' THEN 1 ELSE 0 END) AS citaPrevia
+        FROM clientes
+    `;
+
+    // 2. Contar citas pendientes reales (basado en estado_pago o tipo)
+    const queryCitasPendientes = `
+        SELECT COUNT(*) AS citasPendientes 
+        FROM clientes c
+        LEFT JOIN horarios h ON c.horario_id = h.id
+        WHERE c.estado_pago = 'Pendiente'
+    `;
+
+    // 3. Obtener clientes recientes (citas de fechas anteriores a la actual)
+    const queryClientesRecientes = `
+        SELECT c.nombre, s.nombre AS servicio, c.monto_total, c.estado_pago, h.fecha 
+        FROM clientes c
+        LEFT JOIN servicios s ON c.servicio_id = s.id
+        LEFT JOIN horarios h ON c.horario_id = h.id
+        WHERE h.fecha < CURDATE()
+        ORDER BY h.fecha DESC, c.id DESC
+        LIMIT 4
+    `;
+
+    // 4. Próximas citas reales unidas con la tabla de horarios
+    const queryProximasCitas = `
+        SELECT c.nombre, s.nombre AS servicio, h.fecha, h.hora, c.estado_pago
+        FROM clientes c
+        LEFT JOIN servicios s ON c.servicio_id = s.id
+        LEFT JOIN horarios h ON c.horario_id = h.id
+        WHERE h.fecha >= CURDATE()
+        ORDER BY h.fecha ASC, h.hora ASC
+        LIMIT 3
+    `;
+
+    // Ejecutar consultas de forma estructurada
+    db.query(queryStats, (err, statsRes) => {
+        if (err) {
+            console.error("Error en stats dashboard:", err);
+            return res.status(500).json({ error: "Error al consultar la base de datos" });
+        }
+
+        db.query(queryCitasPendientes, (err2, citasPendRes) => {
+            if (err2) {
+                console.error("Error en citas pendientes:", err2);
+                return res.status(500).json({ error: "Error al consultar la base de datos" });
+            }
+
+            db.query(queryClientesRecientes, (err3, clientesRecRes) => {
+                if (err3) {
+                    console.error("Error en clientes recientes:", err3);
+                    return res.status(500).json({ error: "Error al consultar la base de datos" });
+                }
+
+                db.query(queryProximasCitas, (err4, proximasCitasRes) => {
+                    if (err4) {
+                        console.error("Error en próximas citas:", err4);
+                        return res.status(500).json({ error: "Error al consultar la base de datos" });
+                    }
+
+                    const stats = statsRes[0];
+
+                    // Mapear clientes recientes para darles el formato visual (clases e iniciales)
+                    const clientesRecientesFormatted = clientesRecRes.map(cli => {
+                        let claseEstado = "pendiente";
+                        if (cli.estado_pago === "Pagado") claseEstado = "pagado";
+                        if (cli.estado_pago === "Parcial") claseEstado = "parcial";
+
+                        return {
+                            nombre: cli.nombre,
+                            servicio: cli.servicio || "Servicio General",
+                            monto: `$${Number(cli.monto_total || 0).toFixed(2)}`,
+                            estado: cli.estado_pago,
+                            claseEstado: claseEstado,
+                            inicial: cli.nombre ? cli.nombre.charAt(0).toUpperCase() : "C"
+                        };
+                    });
+
+                    // Mapear próximas citas con formato de hora AM/PM
+                    const proximasCitasFormatted = proximasCitasRes.map(cita => {
+                        const fechaFormateada = cita.fecha ? new Date(cita.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : 'Pronto';
+                        
+                        // Lógica para formatear la hora a AM/PM
+                        let horaFormateada = '';
+                        if (cita.hora) {
+                            const partesHora = cita.hora.substring(0, 5).split(':');
+                            let h = parseInt(partesHora[0]);
+                            const m = partesHora[1];
+                            const ampm = h >= 12 ? 'p. m.' : 'a. m.';
+                            h = h % 12;
+                            h = h ? h : 12;
+                            const hStr = h < 10 ? '0' + h : h;
+                            horaFormateada = `${hStr}:${m} ${ampm}`;
+                        }
+
+                        return {
+                            nombre: cita.nombre,
+                            servicio: cita.servicio || "Cita de Belleza",
+                            fechaHora: `📅 ${fechaFormateada} · ⏰ ${horaFormateada}`,
+                            estado: cita.estado_pago === 'Pagado' ? 'Confirmada' : 'Pendiente',
+                            claseEstado: cita.estado_pago === 'Pagado' ? 'confirmada' : 'pendiente'
+                        };
+                    });
+
+                    // Enviar respuesta consolidada al frontend (cuenta.js)
+                    res.json({
+                        ingresosTotales: `$${Number(stats.ingresosTotales).toFixed(2)}`,
+                        pagosPendientes: `$${Number(stats.pagosPendientes).toFixed(2)}`,
+                        totalClientes: stats.totalClientes,
+                        citasPendientes: citasPendRes[0].citasPendientes,
+                        clientesDirectos: stats.clientesDirectos,
+                        citaPrevia: stats.citaPrevia,
+                        clientesRecientes: clientesRecientesFormatted,
+                        proximasCitas: proximasCitasFormatted
+                    });
+                });
+            });
+        });
+    });
+});
+
+// ==========================================
+// API ENDPOINTS: SERVICIOS (CRUD Completo)
+// ==========================================
+
+app.get('/api/servicios', (req, res) => {
+    const categoria = req.query.categoria; 
+
+    let consulta = 'SELECT * FROM servicios';
+    let parametros = [];
+
+    if (categoria) {
+        consulta += ' WHERE categoria = ?';
+        parametros.push(categoria);
+    }
+    
+    consulta += ' ORDER BY nombre ASC';
+
+    db.query(consulta, parametros, (error, resultados) => {
+        if (error) {
+            console.error("Error al obtener servicios:", error);
+            return res.status(500).json({ error: "Error al consultar la base de datos" });
+        }
+        res.json(resultados);
+    });
+});
+
+app.post('/api/servicios', (req, res) => {
+    const { nombre, descripcion, precio, duracion_minutos, icono, categoria, es_popular } = req.body;
+    const query = `INSERT INTO servicios (nombre, descripcion, precio, duracion_minutos, icono, categoria, es_popular) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+    
+    db.query(query, [nombre, descripcion, precio, duracion_minutos, icono, categoria, es_popular], (err, resultado) => {
+        if (err) {
+            console.error("Error al crear servicio:", err);
+            return res.status(500).json({ error: "Error al guardar en la base de datos" });
+        }
+        res.json({ message: "Servicio creado exitosamente", id: resultado.insertId });
+    });
+});
+
+app.put('/api/servicios/:id', (req, res) => {
+    const { id } = req.params;
+    const { nombre, descripcion, precio, duracion_minutos, icono, categoria, es_popular } = req.body;
+    const query = `UPDATE servicios SET nombre = ?, descripcion = ?, precio = ?, duracion_minutos = ?, icono = ?, categoria = ?, es_popular = ? WHERE id = ?`;
+    
+    db.query(query, [nombre, descripcion, precio, duracion_minutos, icono, categoria, es_popular, id], (err, resultado) => {
+        if (err) {
+            console.error("Error al actualizar servicio:", err);
+            return res.status(500).json({ error: "Error al actualizar en la base de datos" });
+        }
+        res.json({ message: "Servicio actualizado correctamente" });
+    });
+});
+
+app.delete('/api/servicios/:id', (req, res) => {
+    const { id } = req.params;
+    const query = 'DELETE FROM servicios WHERE id = ?';
+    
+    db.query(query, [id], (err, resultado) => {
+        if (err) {
+            console.error("Error al eliminar servicio:", err);
+            return res.status(500).json({ error: "Error al eliminar de la base de datos" });
+        }
+        res.json({ message: "Servicio eliminado correctamente" });
+    });
+});
+
+// ==========================================
+// API ENDPOINTS: HORARIOS
+// ==========================================
+app.get('/api/horarios', (req, res) => {
+    const consulta = `
+        SELECT id, fecha, DATE_FORMAT(fecha, '%d/%m/%Y') AS fecha_formateada, hora, disponible 
+        FROM horarios 
+        ORDER BY fecha ASC, hora ASC
+    `;
+    db.query(consulta, (error, resultados) => {
+        if (error) {
+            console.error("Error al obtener horarios:", error);
+            return res.status(500).json({ error: "Error al consultar la base de datos" });
+        }
+        res.json(resultados);
+    });
+});
+
+app.post('/api/horarios', (req, res) => {
+    const { fecha, hora, disponible } = req.body;
+    const consulta = 'INSERT INTO horarios (fecha, hora, disponible) VALUES (?, ?, ?)';
+    
+    db.query(consulta, [fecha, hora, disponible ? 1 : 0], (error, resultado) => {
+        if (error) {
+            console.error("Error al guardar horario:", error);
+            return res.status(500).json({ error: "Error al guardar en la base de datos" });
+        }
+        res.json({ mensaje: "Horario guardado con éxito", id: resultado.insertId });
+    });
+});
+
+app.delete('/api/horarios/:id', (req, res) => {
+    const { id } = req.params;
+    const consulta = 'DELETE FROM horarios WHERE id = ?';
+    
+    db.query(consulta, [id], (error, resultado) => {
+        if (error) {
+            console.error("Error al eliminar horario:", error);
+            return res.status(500).json({ error: "Error al eliminar de la base de datos" });
+        }
+        res.json({ mensaje: "Horario eliminado con éxito" });
+    });
+});
+
+// ==========================================
+// API ENDPOINTS: CLIENTES
+// ==========================================
+app.get('/api/clientes', (req, res) => {
+    const consulta = `
+        SELECT c.*, s.nombre AS nombre_servicio, h.fecha AS fecha_cita, h.hora AS hora 
+        FROM clientes c
+        LEFT JOIN servicios s ON c.servicio_id = s.id
+        LEFT JOIN horarios h ON c.horario_id = h.id
+        ORDER BY c.id DESC
+    `;
+    db.query(consulta, (error, resultados) => {
+        if (error) {
+            console.error("Error al obtener clientes:", error);
+            return res.status(500).json({ error: "Error al consultar la base de datos" });
+        }
+        res.json(resultados);
+    });
+});
+
+app.post('/api/clientes', (req, res) => {
+    const { nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota } = req.body;
+    const consulta = `
+        INSERT INTO clientes (nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+    
+    db.query(consulta, [nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota], (error, resultado) => {
+        if (error) {
+            console.error("Error al registrar cliente:", error);
+            return res.status(500).json({ error: "Error al registrar el cliente" });
+        }
+        res.json({ mensaje: "Cliente registrado con éxito", id: resultado.insertId });
+    });
+});
+
+app.delete('/api/clientes/:id', (req, res) => {
+    const { id } = req.params;
+    db.query("DELETE FROM clientes WHERE id = ?", [id], (error, resultado) => {
+        if (error) {
+            console.error("Error al eliminar cliente:", error);
+            return res.status(500).json({ error: "Error al eliminar" });
+        }
+        res.json({ mensaje: "Cliente eliminado correctamente" });
+    });
+});
+
+// ==========================================
+// API ENDPOINTS: PAGOS / FINANZAS
+// ==========================================
+app.get('/api/pagos', (req, res) => {
+    const consulta = `
+        SELECT c.id, c.nombre, c.monto_total, c.monto_pagado, c.estado_pago, 
+               s.nombre AS nombre_servicio, 
+               DATE_FORMAT(h.fecha, '%d/%m/%Y') AS fecha_formateada
+        FROM clientes c
+        LEFT JOIN servicios s ON c.servicio_id = s.id
+        LEFT JOIN horarios h ON c.horario_id = h.id
+        ORDER BY c.id DESC
+    `;
+    db.query(consulta, (error, resultados) => {
+        if (error) {
+            console.error("Error al obtener pagos:", error);
+            return res.status(500).json({ error: "Error al consultar la base de datos" });
+        }
+
+        let facturadoTotal = 0;
+        let cobradoTotal = 0;
+
+        resultados.forEach(item => {
+            facturadoTotal += parseFloat(item.monto_total || 0);
+            cobradoTotal += parseFloat(item.monto_pagado || 0);
+        });
+
+        let porCobrar = facturadoTotal - cobradoTotal;
+
+        res.json({
+            totales: {
+                totalFacturado: facturadoTotal.toFixed(2),
+                totalCobrado: cobradoTotal.toFixed(2),
+                porCobrar: porCobrar.toFixed(2)
+            },
+            pagos: resultados
+        });
+    });
+});
+
+app.put('/api/pagos/:id', (req, res) => {
+    const { id } = req.params;
+    const { monto_pagado, estado_pago } = req.body;
+
+    const consulta = `UPDATE clientes SET monto_pagado = ?, estado_pago = ? WHERE id = ?`;
+    db.query(consulta, [monto_pagado, estado_pago, id], (error, resultado) => {
+        if (error) {
+            console.error("Error al actualizar pago:", error);
+            return res.status(500).json({ error: "Error al actualizar el pago" });
+        }
+        res.json({ mensaje: "Pago actualizado con éxito" });
+    });
+});
+
+// ==========================================
+// API ENDPOINT: REGISTRAR CITA / CLIENTE NUEVO (PÁGINA PRINCIPAL)
+// ==========================================
+app.post('/api/citas/agendar', (req, res) => {
+    const { nombre, telefono, servicio_id, fecha, hora } = req.body;
+
+    const horaCorta = hora ? hora.substring(0, 5) : "";
+    const fechaLimpia = fecha ? fecha.split('T')[0] : "";
+
+    const queryHorario = 'SELECT id, disponible FROM horarios WHERE DATE(fecha) = ? AND TIME_FORMAT(hora, "%H:%i") = ?';
+    db.query(queryHorario, [fechaLimpia, horaCorta], (err, resultadosHorario) => {
+        if (err) {
+            console.error("Error al buscar horario:", err);
+            return res.status(500).json({ error: "Error en el servidor" });
+        }
+
+        const registrarClienteConHorario = (hId) => {
+            const queryCliente = `
+                INSERT INTO clientes (nombre, telefono, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago) 
+                VALUES (?, ?, 'Con cita', ?, ?, (SELECT precio FROM servicios WHERE id = ?), 0.00, 'Pendiente')
+            `;
+            db.query(queryCliente, [nombre, telefono, servicio_id, hId, servicio_id], (errCli, resultadoCli) => {
+                if (errCli) {
+                    console.error("Error al registrar cliente:", errCli);
+                    return res.status(500).json({ error: "Error al guardar el cliente" });
+                }
+
+                const actualizarHorario = 'UPDATE horarios SET disponible = 0 WHERE id = ?';
+                db.query(actualizarHorario, [hId], (errUp) => {
+                    if (errUp) {
+                        console.error("Error al actualizar disponibilidad de horario:", errUp);
+                    }
+                    res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
+                });
+            });
+        };
+
+        if (resultadosHorario.length > 0) {
+            const horarioId = resultadosHorario[0].id;
+            registrarClienteConHorario(horarioId);
+        } else {
+            const insertarHorario = 'INSERT INTO horarios (fecha, hora, disponible) VALUES (?, ?, 0)';
+            db.query(insertarHorario, [fechaLimpia, horaCorta], (errIns, resIns) => {
+                if (errIns) {
+                    console.error("Error al crear horario:", errIns);
+                    return res.status(500).json({ error: "Error al registrar la fecha y hora" });
+                }
+                registrarClienteConHorario(resIns.insertId);
+            });
+        }
+    });
+});
+
+// ==========================================
+// ENDPOINT: VALIDAR INICIO DE SESIÓN
+// ==========================================
+app.post('/api/login', (req, res) => {
+    const { usuario, password } = req.body;
+
+    const USUARIO_VALIDO = "31221225";
+    const PASSWORD_VALIDO = "Lin12**";
+
+    if (usuario === USUARIO_VALIDO && password === PASSWORD_VALIDO) {
+        res.json({ exito: true, mensaje: "Bienvenida", redirect: "/cuenta.html" });
+    } else {
+        res.status(401).json({ exito: false, error: "Usuario o contraseña incorrectos" });
+    }
+});
+
+// Inicializar Servidor
+app.listen(PORT, () => {
+    console.log(`Servidor corriendo en http://localhost:${PORT}`);
+});

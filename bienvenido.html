@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linyerbis Spa - Donde la elegancia se convierte en arte</title>
+    <!-- Vinculamos la hoja de estilos -->
+    <link rel="stylesheet" href="bienvenido.css">
+    <!-- Fuente de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ================= ENCABEZADO ================= -->
+    <header class="encabezado">
+        <div class="contenedor-logo">
+            <span class="icono-logo">💅</span>
+            <h1 class="texto-logo">The <span>Glam</span></h1>
+        </div>
+        <button class="boton-iniciar-sesion" id="btn-abrir-login">
+            <span class="icono-candado">🔐</span> Iniciar Sesión
+        </button>
+    </header>
+
+    <!-- ================= SECCIÓN DE BIENVENIDA (HERO) ================= -->
+    <section class="seccion-bienvenida">
+        <div class="tarjeta-principal">
+            <h2 class="titulo-bienvenida">The <span>Glam</span></h2>
+            <p class="subtitulo-bienvenida">✨ Donde la elegancia se convierte en arte ✨</p>
+            <p class="descripcion-bienvenida">
+                Uñas de manos y pies diseñadas para resaltar tu belleza. Servicios premium, atención personalizada y resultados que duran.
+            </p>
+
+            <div class="contenedor-botones">
+                <a href="#reserva" class="boton-primario">💅 Agendar cita ahora</a>
+                <a href="#catalogo" class="boton-secundario">👑 Ver Catálogo</a>
+            </div>
+
+            <!-- Estadísticas -->
+            <div class="contenedor-estadisticas">
+                <div class="caja-stat">
+                    <span class="numero-stat">20+</span>
+                    <span class="texto-stat">Clientas felices</span>
+                </div>
+                <div class="caja-stat">
+                    <span class="numero-stat">3+</span>
+                    <span class="texto-stat">Años de experiencia</span>
+                </div>
+                <div class="caja-stat">
+                    <span class="numero-stat">100%</span>
+                    <span class="texto-stat">Calidad garantizada</span>
+                </div>
+            </div>
+
+            <!-- Galería pequeña de imágenes -->
+            <div class="galeria-inicio">
+                <div class="tarjeta-imagen">
+                    <img src="/img/primernails.jpg" alt="Nail design" onerror="this.style.background='#333'">
+                </div>
+                <div class="tarjeta-imagen placeholder">
+                    <video src="/img/videounas.mp4" autoplay muted loop playsinline></video>
+                </div>
+                <div class="tarjeta-imagen placeholder">
+                    <img src="/img/segundonails.jpg" alt="Nail design" onerror="this.style.background='#333'">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SECCIÓN DE CATÁLOGO DE SERVICIOS ================= -->
+    <section class="seccion-catalogo" id="catalogo">
+        <div class="contenedor-titulo-catalogo">
+            <span class="subtitulo-seccion">NUESTROS SERVICIOS</span>
+            <h2 class="titulo-catalogo">Catálogo de <span>Belleza</span></h2>
+            <p class="descripcion-catalogo">
+                Elige entre nuestra selección de servicios de alta calidad para manos y pies
+            </p>
+
+            <!-- Pestañas de filtrado (Manos / Pies) -->
+            <div class="pestanas-servicios">
+                <button class="pestana-btn activo" data-tab="manos">💅 Manos</button>
+                <button class="pestana-btn" data-tab="pies">🦶 Pies</button>
+            </div>
+        </div>
+
+        <!-- Lista de Tarjetas de Servicios (Manos) - Dinámico desde DB -->
+        <div class="lista-servicios contenedor-tab" id="tab-manos">
+            <!-- JavaScript inyectará aquí los servicios de manos obtenidos de la BD -->
+        </div>
+
+        <!-- Lista de Tarjetas de Servicios (Pies) - Dinámico desde DB -->
+        <div class="lista-servicios contenedor-tab oculto" id="tab-pies">
+            <!-- JavaScript inyectará aquí los servicios de pies obtenidos de la BD -->
+        </div>
+    </section>
+
+    <!-- ================= SECCIÓN DE RESERVA / FORMULARIO POR PASOS ================= -->
+    <section class="seccion-reserva" id="reserva">
+        <div class="contenedor-titulo-reserva">
+            <span class="subtitulo-seccion">RESERVA TU TURNO</span>
+            <h2 class="titulo-reserva">Agenda tu <span>Cita</span></h2>
+            <p class="descripcion-reserva">Reserva en segundos y llega lista para brillar</p>
+
+            <!-- Pasos del formulario visuales -->
+            <div class="pasos-progreso">
+                <div class="paso activo" id="indicador-paso-1">1</div>
+                <div class="linea-paso"></div>
+                <div class="paso" id="indicador-paso-2">2</div>
+                <div class="linea-paso"></div>
+                <div class="paso" id="indicador-paso-3">3</div>
+            </div>
+            <div class="etiquetas-pasos">
+                <span class="texto-paso activo" id="etiqueta-p1">Tus datos</span>
+                <span class="texto-paso" id="etiqueta-p2">Elige servicio</span>
+                <span class="texto-paso" id="etiqueta-p3">Fecha y hora</span>
+            </div>
+        </div>
+
+        <!-- ================= PASO 1: Tus Datos ================= -->
+        <div class="tarjeta-formulario" id="panel-paso-1">
+            <h3 class="titulo-formulario">❤️ Cuéntanos sobre ti</h3>
+            
+            <div class="grupo-formulario">
+                <label for="nombre">Tu nombre completo *</label>
+                <input type="text" id="nombre" placeholder="Ej: María González">
+            </div>
+
+            <div class="grupo-formulario">
+                <label for="telefono">Teléfono de contacto *</label>
+                <input type="tel" id="telefono" placeholder="0412-555-0000">
+            </div>
+
+            <button class="boton-continuar" id="btn-continuar-1" disabled>Continuar ➔</button>
+        </div>
+
+        <!-- ================= PASO 2: Elige Servicio ================= -->
+        <div class="tarjeta-formulario oculto" id="panel-paso-2">
+            <h3 class="titulo-formulario">💅 ¿Qué servicio deseas?</h3>
+            
+            <!-- Contenedor dinámico para los radios de servicios en el formulario -->
+            <div class="contenedor-lista-seleccionable" id="contenedor-servicios-form">
+                <!-- Se llenará dinámicamente con JavaScript desde la Base de Datos -->
+            </div>
+
+            <div class="contenedor-botones-navegacion">
+                <button class="boton-secundario" id="btn-atras-2">← Atrás</button>
+                <button class="boton-continuar" id="btn-continuar-2" disabled>Continuar ➔</button>
+            </div>
+        </div>
+
+        <!-- ================= PASO 3: Fecha, Hora y Resumen ================= -->
+        <div class="tarjeta-formulario oculto" id="panel-paso-3">
+            <h3 class="titulo-formulario">📅 Elige fecha y hora</h3>
+            
+            <p class="subtitulo-paso-3">Fecha disponible</p>
+            <div class="contenedor-fechas" id="contenedor-fechas">
+                <!-- Las fechas reales se cargarán dinámicamente mediante JS -->
+            </div>
+
+            <!-- Horas disponibles -->
+            <div id="seccion-horas" class="oculto">
+                <p class="subtitulo-paso-3">Hora disponible</p>
+                <div class="contenedor-horas" id="contenedor-horas">
+                    <!-- Las horas reales se cargarán dinámicamente mediante JS -->
+                </div>
+            </div>
+
+            <!-- Resumen de cita -->
+            <div id="resumen-cita" class="oculto">
+                <p class="titulo-resumen-caja">📋 Resumen de tu cita:</p>
+                <p id="resumen-cliente"></p>
+                <p id="resumen-servicio"></p>
+                <p id="resumen-fechahora"></p>
+            </div>
+
+            <div class="contenedor-botones-navegacion">
+                <button class="boton-secundario" id="btn-atras-3">← Atrás</button>
+                <button class="boton-continuar" id="btn-confirmar-cita" disabled>Confirmar Cita</button>
+            </div>
+        </div>
+
+        <!-- ================= PANTALLA DE ÉXITO (CITA CONFIRMADA) ================= -->
+        <div class="tarjeta-formulario oculto" id="panel-exito">
+            <div class="contenido-exito">
+                <span class="icono-moño-exito">🎀</span>
+                <h3 class="titulo-exito">¡Cita Confirmada!</h3>
+                <p class="texto-exito-detalle">
+                    Tu cita ha sido agendada<br>
+                    para el <strong id="exito-fechahora"></strong>
+                </p>
+                <p class="servicio-exito-detalle">
+                    Servicio: <strong id="exito-servicio"></strong>
+                </p>
+                
+                <button class="boton-agendar-otra" id="btn-reiniciar-cita">Agendar otra cita</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= MODAL DE INICIO DE SESIÓN ================= -->
+    <div id="modal-login" class="modal-overlay oculto">
+        <div class="modal-contenido">
+            <button id="btn-cerrar-login" class="btn-cerrar-modal">✕</button>
+            <div class="cabecera-modal">
+                <span class="icono-modal">👑</span>
+                <h3>Acceso Exclusivo</h3>
+                <p>Solo para la dueña del nails studio</p>
+            </div>
+            
+            <div class="grupo-formulario">
+                <label>Número de Cédula</label>
+                <input type="text" placeholder="Ej: 31123456" id="cedula-login">
+            </div>
+
+            <div class="grupo-formulario">
+                <label>Contraseña</label>
+                <input type="password" placeholder="********" id="password-login">
+            </div>
+
+            <button class="boton-ingresar-modal" id="btn-ingresar">🔒 Ingresar</button>
+            <p class="texto-olvido" id="link-olvido-pass">¿Olvidaste tu contraseña?</p>
+            <p class="firma-propietaria">✨ Linyerbis Duran — Propietaria ✨</p>
+        </div>
+    </div>
+
+    <!-- ================= MODAL ACCESO EXCLUSIVO (RECUPERAR CONTRASEÑA) ================= -->
+    <div class="modal-overlay oculto" id="modal-recuperar">
+        <div class="modal-contenido">
+            <button class="btn-cerrar-modal" id="btn-cerrar-recuperar">✕</button>
+            
+            <div class="cabecera-modal">
+                <div class="icono-modal">👑</div>
+                <h3>Acceso Exclusivo</h3>
+                <p>Solo para la dueña del nails studio</p>
+            </div>
+
+            <!-- PASO A: Verificar Cédula -->
+            <div id="seccion-verificar-cedula">
+                <div class="grupo-formulario" style="margin-top: 25px;">
+                    <label style="font-size: 0.82rem; color: #4a5568; display: block; margin-bottom: 8px;">
+                        Ingresa tu cédula para verificar tu identidad:
+                    </label>
+                    <label for="cedula-propietaria">Número de Cédula</label>
+                    <input type="text" id="cedula-propietaria" placeholder="Ej. 31234567">
+                </div>
+
+                <button class="boton-ingresar-modal" id="btn-verificar-cedula">Verificar Identidad</button>
+                
+                <p class="texto-olvido" id="link-volver-login">← Volver al inicio de sesión</p>
+                <p class="firma-propietaria">✨ Linyerbis Duran — Propietaria ✨</p>
+            </div>
+
+            <!-- PASO B: Nueva Contraseña (Oculto inicialmente) -->
+            <div id="seccion-nueva-password" class="oculto">
+                <div style="padding: 0 25px; margin-top: 20px;">
+                    <p style="font-size: 0.82rem; color: #38a169; font-weight: 600; margin-bottom: 15px;">
+                        ✅ Identidad verificada. Crea tu nueva contraseña:
+                    </p>
+                </div>
+
+                <div class="grupo-formulario">
+                    <label for="nueva-pass">Nueva Contraseña</label>
+                    <input type="password" id="nueva-pass" placeholder="Nueva contraseña">
+                </div>
+
+                <div class="grupo-formulario">
+                    <label for="repetir-pass">Repetir Contraseña</label>
+                    <input type="password" id="repetir-pass" placeholder="Confirmar contraseña">
+                </div>
+
+                <button class="boton-ingresar-modal" id="btn-actualizar-pass">Actualizar Contraseña</button>
+                <p class="firma-propietaria" style="margin-top: 20px;">✨ Linyerbis Duran — Propietaria ✨</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PIE DE PÁGINA (FOOTER) ================= -->
+    <footer>
+        <div class="contenedor-logo-footer">
+            <span class="icono-logo">💅</span>
+            <h2 class="texto-logo">The <span>Glam</span></h2>
+        </div>
+        <p class="slogan-footer">Donde cada uña es una obra de arte ✨</p>
+
+        <div class="info-contacto-footer">
+            <a href="tel:+584123874688" class="item-contacto enlace-footer">
+                <span>📞</span> Contáctanos
+            </a>
+            <a href="https://maps.app.goo.gl/5eeBQ5a4FsCtL5zc6" target="_blank" class="item-contacto enlace-footer">
+                <span>📍</span> Ubicación
+            </a>
+            <div class="item-contacto horario-footer">
+                <span>⏰</span> Lun–Sáb 9am–7pm
+            </div>
+        </div>
+
+        <p class="derechos-footer">© 2026 The Glam - Todos los derechos reservados</p>
+    </footer>
+
+    <!-- Script principal de interacción -->
+    <script src="bienvenido.js"></script>
+    <script src="horarios.js"></script>
+</body>
+</html>

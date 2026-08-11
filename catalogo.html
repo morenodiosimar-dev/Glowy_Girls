@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linyerbis Spa - Catálogo de Servicios</title>
+    <link rel="stylesheet" href="cuenta.css">
+    <link rel="stylesheet" href="catalogo.css">
+</head>
+<body>
+
+    <div class="contenedor-movil">
+        
+        <!-- Header Superior -->
+        <header class="header-dashboard">
+            <button class="btn-menu" id="btn-menu">☰</button>
+            <div class="logo-area">
+                <span class="logo-icono">✨</span>
+                <span class="logo-texto">Catálogo</span>
+            </div>
+            <div class="avatar-propietaria">L</div>
+        </header>
+
+        <!-- Contenedor con scroll interno idéntico al dashboard -->
+        <main class="dashboard-scroll">
+            <div class="contenido-catalogo">
+                
+                <!-- Pestañas de Filtrado (Manos / Pies) -->
+                <div class="contenedor-pestanas">
+                    <button class="pestana active" data-categoria="Manos">💅 Manos</button>
+                    <button class="pestana" data-categoria="Pies">🦶 Pies</button>
+                </div>
+
+                <!-- Botón Nuevo Servicio -->
+                <button class="btn-nuevo-servicio" id="btn-nuevo-servicio">+ Nuevo Servicio</button>
+
+                <!-- ================= FORMULARIO NUEVO / EDITAR SERVICIO (Oculto por defecto) ================= -->
+                <div class="tarjeta-formulario-servicio oculto" id="contenedor-formulario">
+                    <div class="form-header-titulo">
+                        <span id="form-titulo-icono">✨</span> 
+                        <h3 id="form-titulo-texto">Nuevo Servicio</h3>
+                    </div>
+
+                    <form id="form-servicio">
+    <input type="hidden" id="servicio-id">
+
+    <div class="mb-3">
+        <label class="form-label-custom">Nombre del Servicio</label>
+        <input type="text" class="form-input-custom" id="nombre-servicio" placeholder="Ej: Manicura Gel" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label-custom">Descripción</label>
+        <textarea class="form-input-custom" id="descripcion-servicio" placeholder="Descripción del servicio" rows="2" required></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label-custom">Precio ($)</label>
+        <input type="text" class="form-input-custom" id="precio-servicio" placeholder="Ej: 15.00" required>
+        <small id="error-precio" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label-custom">Duración (minutos)</label>
+        <input type="text" class="form-input-custom" id="duracion-servicio" placeholder="Ej: 45" required>
+        <small id="error-duracion" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label-custom">Emoji</label>
+        <input type="text" class="form-input-custom" id="emoji-servicio" placeholder="💅" value="💅" required>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label-custom">Categoría</label>
+        <select class="form-input-custom" id="categoria-servicio">
+            <option value="Manos">💅 Manos</option>
+            <option value="Pies">🦶 Pies</option>
+        </select>
+    </div>
+
+    <div class="mb-3 form-check-custom">
+        <input type="checkbox" id="popular-servicio">
+        <label for="popular-servicio">⭐ Marcar como popular</label>
+    </div>
+
+    <div class="form-botones-acciones">
+        <button type="button" class="btn-cancelar-form" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn-guardar-form" id="btn-guardar">💾 Guardar</button>
+    </div>
+</form>
+                </div>
+
+                <!-- Contenedor donde se cargarán los servicios desde la BD -->
+                <div class="lista-servicios" id="lista-servicios">
+                    <!-- Los servicios se inyectarán dinámicamente -->
+                </div>
+
+            </div>
+        </main>
+
+        <!-- ================= PANEL DE CONFIRMACIÓN ELIMINAR ================= -->
+        <div class="modal-eliminar-overlay oculto" id="modal-eliminar">
+            <div class="modal-eliminar-card">
+                <div class="modal-eliminar-icono">🗑️</div>
+                <h3>¿Deseas eliminar el servicio?</h3>
+                <p>Esta acción borrará el registro del sistema de forma permanente.</p>
+                <div class="modal-eliminar-botones">
+                    <button class="btn-modal-no" id="btn-no-eliminar">No</button>
+                    <button class="btn-modal-si" id="btn-si-eliminar">Sí, eliminar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Lateral (Drawer) -->
+        <div class="menu-overlay oculto" id="menu-overlay">
+            <nav class="menu-lateral">
+                <div class="menu-header">
+                    <div class="contenedor-logo-menu">
+                        <span class="icono-logo-menu">💅</span>
+                        <span class="texto-logo-menu">The <span>Glam</span></span>
+                    </div>
+                    <div class="sub-menu-admin">Panel de Administración</div>
+                </div>
+
+                <div class="menu-opciones">
+                    <a href="cuenta.html" class="menu-item">
+                        <span class="menu-icono">📊</span> Inicio
+                    </a>
+                    <a href="catalogo.html" class="menu-item activo">
+                        <span class="menu-icono">✨</span> Catálogo
+                    </a>
+                    <a href="horarios.html" class="menu-item">
+                        <span class="menu-icono">📅</span> Horarios
+                    </a>
+                    <a href="clientes.html" class="menu-item">
+                        <span class="menu-icono">👥</span> Clientes
+                    </a>
+                    <a href="pagos.html" class="menu-item">
+                        <span class="menu-icono">💰</span> Pagos
+                    </a>
+                </div>
+
+                <div class="menu-footer">
+                    <div class="sesion-activa-caja">
+                        <div class="sesion-titulo-small">Sesión activa</div>
+                        <div class="sesion-nombre-propietaria">👑 Linyerbis Duran</div>
+                    </div>
+                    <button class="btn-cerrar-sesion" id="btn-cerrar-sesion">Cerrar Sesión</button>
+                </div>
+            </nav>
+        </div>
+
+    </div>
+
+    <script src="catalogo.js"></script>
+</body>
+</html>

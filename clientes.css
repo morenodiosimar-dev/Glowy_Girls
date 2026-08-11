@@ -1,0 +1,626 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #fff5f7 0%, #ffedf0 50%, #fde4cb 100%);
+    color: #4a4a4a;
+    min-height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+}
+
+/* Contenedor principal que se adapta a móvil y pantallas grandes */
+.contenedor-movil {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.95);
+    overflow: hidden;
+}
+
+/* Estilos específicos para pantallas grandes (Computadoras / Tablets) */
+@media (min-width: 768px) {
+    body {
+        padding: 20px;
+    }
+    
+    .contenedor-movil {
+        width: 100%;
+        max-width: 480px;
+        height: 90vh;
+        max-height: 850px;
+        border-radius: 32px;
+        box-shadow: 0 20px 40px rgba(226, 115, 151, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+}
+
+/* Estilos para dispositivos móviles (Ocupa el 100% real de la pantalla) */
+@media (max-width: 767px) {
+    body {
+        padding: 0;
+    }
+
+    .contenedor-movil {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+        border: none;
+    }
+}
+
+/* Cabecera superior */
+.header-dashboard {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    background: #ffffff;
+    border-bottom: 1px solid #fce4ec;
+}
+
+.btn-menu {
+    background: #fff0f5;
+    border: none;
+    font-size: 1.2rem;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #db7093;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #2d3748;
+}
+
+.logo-icono {
+    font-size: 1.2rem;
+}
+
+.logo-texto {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2d3748;
+}
+
+.avatar-propietaria {
+    background: #e91e63;
+    color: white;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 1rem;
+    box-shadow: 0 4px 10px rgba(233, 30, 99, 0.3);
+}
+
+/* Contenedor con scroll interno */
+.dashboard-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 18px;
+    background: #fff9fb;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dashboard-scroll::-webkit-scrollbar {
+    width: 5px;
+}
+.dashboard-scroll::-webkit-scrollbar-thumb {
+    background: #f8bbd0;
+    border-radius: 10px;
+}
+
+/* ================= FILTROS DE PESTAÑAS ================= */
+.contenedor-filtros {
+    background: #fff0f3;
+    padding: 6px;
+    border-radius: 20px;
+    display: flex;
+    gap: 4px;
+    border: 1px solid #fce4ec;
+}
+
+.filtro-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 10px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e91e63;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.filtro-btn.activo {
+    background: linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    color: white;
+    box-shadow: 0 4px 10px rgba(233, 30, 99, 0.3);
+}
+
+/* ================= BOTÓN REGISTRAR CLIENTE ================= */
+.btn-registrar-cliente {
+    width: 100%;
+    background: linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 15px rgba(233, 30, 99, 0.25);
+    transition: transform 0.2s;
+}
+
+.btn-registrar-cliente:active {
+    transform: scale(0.98);
+}
+
+/* ================= TARJETAS DE CLIENTES ================= */
+.tarjeta-cliente {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 4px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+    border: 1px solid #fce4ec;
+}
+
+.cliente-header-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.avatar-circulo {
+    width: 40px;
+    height: 40px;
+    background: #e91e63;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(233, 30, 99, 0.2);
+}
+
+.cliente-info-principal {
+    flex: 1;
+}
+
+.cliente-nombre {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin-bottom: 4px;
+}
+
+.cliente-detalles {
+    font-size: 0.75rem;
+    color: #718096;
+    margin-bottom: 3px;
+}
+
+.cliente-nota {
+    font-size: 0.72rem;
+    color: #b7791f;
+    font-style: italic;
+    margin-top: 6px;
+    background: #fffdf0;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid #feebc8;
+}
+
+.cliente-footer-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f7fafc;
+}
+
+.caja-montos {
+    display: flex;
+    flex-direction: column;
+}
+
+.monto-principal {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #2d3748;
+}
+
+.monto-secundario {
+    font-size: 0.7rem;
+    color: #718096;
+}
+
+.caja-acciones-estado {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+/* Insignias de Estados de Pago */
+.badge-estado {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.badge-estado.pagado {
+    background: #f0fff4;
+    color: #38a169;
+    border: 1px solid #c6f6d5;
+}
+
+.badge-estado.parcial {
+    background: #fff5f5;
+    color: #e53e3e;
+    border: 1px solid #fed7d7;
+}
+
+.badge-estado.pendiente {
+    background: #fffaf0;
+    color: #d69e2e;
+    border: 1px solid #feebc8;
+}
+
+.btn-eliminar-cliente {
+    background: transparent;
+    color: #e53e3e;
+    border: 1px solid #fed7d7;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-eliminar-cliente:hover {
+    background: #fff5f5;
+}
+
+/* ================= MENÚ LATERAL (DRAWER) ================= */
+.menu-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    justify-content: flex-start;
+    transition: opacity 0.3s ease;
+    overflow: hidden;
+}
+
+.menu-overlay.oculto {
+    display: none;
+}
+
+.menu-lateral {
+    width: 82%;
+    max-width: 280px;
+    height: 100%;
+    background: #4A2535;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 18px;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.3);
+    animation: deslizarMenu 0.3s ease;
+}
+
+@keyframes deslizarMenu {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+
+.menu-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 14px;
+}
+
+.contenedor-logo-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icono-logo-menu {
+    font-size: 1.3rem;
+}
+
+.texto-logo-menu {
+    font-size: 1.2rem;
+    color: #ffb6c1;
+    font-style: italic;
+    font-family: 'Poppins', sans-serif;
+}
+
+.texto-logo-menu span {
+    color: #ff69b4;
+}
+
+.sub-menu-admin {
+    font-size: 0.72rem;
+    color: #d8b4c2;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+}
+
+.menu-opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-grow: 1;
+    margin-top: 15px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    color: #f3e8ed;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background 0.2s;
+}
+
+.menu-item:hover, .menu-item.activo {
+    background: linear-gradient(135deg, rgba(233, 30, 99, 0.4) 0%, rgba(255, 105, 180, 0.2) 100%);
+    border: 1px solid rgba(255, 182, 193, 0.3);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.menu-icono {
+    font-size: 1.05rem;
+}
+
+.menu-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sesion-activa-caja {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 182, 193, 0.2);
+    padding: 10px 12px;
+    border-radius: 12px;
+}
+
+.sesion-titulo-small {
+    font-size: 0.68rem;
+    color: #d8b4c2;
+}
+
+.sesion-nombre-propietaria {
+    font-size: 0.85rem;
+    color: #ffffff;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.btn-cerrar-sesion {
+    width: 100%;
+    background: transparent;
+    border: 1px solid rgba(255, 182, 193, 0.4);
+    color: #ffb6c1;
+    padding: 10px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.85rem; 
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-cerrar-sesion:hover {
+    background: rgba(233, 30, 99, 0.3);
+    color: white;
+    border-color: #e91e63;
+}
+.formulario-registro {
+    margin-bottom: 20px;
+    animation: fadeIn 0.3s ease;
+}
+
+.oculto {
+    display: none !important;
+}
+
+.input-grupo {
+    margin-bottom: 12px;
+}
+
+.input-grupo label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #4a4a4a;
+    margin-bottom: 4px;
+}
+
+.input-grupo input, 
+.input-grupo select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #fce4ec;
+    background: #ffffff;
+    font-size: 0.85rem;
+    color: #2d3748;
+    outline: none;
+}
+
+.input-grupo input:focus, 
+.input-grupo select:focus {
+    border-color: #e91e63;
+    box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1);
+}
+
+.botones-form-accion {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.btn-cancelar {
+    flex: 1;
+    background: #fde4cb;
+    border: none;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    color: #744210;
+    cursor: pointer;
+}
+
+.btn-guardar {
+    flex: 1;
+    background: linear-gradient(135deg, #e91e63 0%, #ff6f61 100%);
+    border: none;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ================= MODAL DE CONFIRMACIÓN DE ELIMINACIÓN ================= */
+.modal-eliminar-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    border-radius: 35px;
+}
+
+.modal-eliminar-overlay.oculto {
+    display: none;
+}
+
+.modal-eliminar-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 320px;
+    padding: 25px 20px;
+    border-radius: 24px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border: 1px solid #f8bbd0;
+    animation: escalaModal 0.25s ease;
+}
+
+@keyframes escalaModal {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.modal-eliminar-icono {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.modal-eliminar-card h3 {
+    font-size: 1.1rem;
+    color: #4a154b;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.modal-eliminar-card p {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+    line-height: 1.4;
+}
+
+.modal-eliminar-botones {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-modal-no {
+    flex: 1;
+    background: #fce4ec;
+    color: #d81b60;
+    border: none;
+    padding: 10px;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-modal-si {
+    flex: 1;
+    background: #d81b60;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}

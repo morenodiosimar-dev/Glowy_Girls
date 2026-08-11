@@ -1,0 +1,405 @@
+document.addEventListener("DOMContentLoaded", () => {
+    // --- 1. CARGAR CATÁLOGO DINÁMICO DESDE LA BASE DE DATOS ---
+    const contenedorManos = document.getElementById("tab-manos");
+    const contenedorPies = document.getElementById("tab-pies");
+    const contenedorSelectServicios = document.querySelector(".contenedor-lista-seleccionable");
+
+    async function cargarServiciosBD() {
+        try {
+            const respuesta = await fetch('/api/servicios');
+            const servicios = await respuesta.json();
+
+            if (contenedorManos) contenedorManos.innerHTML = "";
+            if (contenedorPies) contenedorPies.innerHTML = "";
+            if (contenedorSelectServicios) contenedorSelectServicios.innerHTML = "";
+
+            servicios.forEach(serv => {
+                // Renderizar en el catálogo visual
+                const tarjetaHTML = `
+                    <div class="tarjeta-servicio ${serv.es_popular ? 'destacado' : ''}">
+                        ${serv.es_popular ? '<div class="etiqueta-popular">⭐ MÁS POPULAR</div>' : ''}
+                        <div class="icono-servicio">${serv.icono || '💅'}</div>
+                        <div class="info-servicio">
+                            <h3 class="nombre-servicio">${serv.nombre}</h3>
+                            <p class="detalle-servicio">${serv.descripcion}</p>
+                            <div class="pie-servicio">
+                                <span class="tiempo-servicio">⏱ ${serv.duracion_minutos} min · $${parseFloat(serv.precio).toFixed(2)}</span>
+                            </div>
+                        </div>
+                        <button class="boton-agendar" data-id="${serv.id}" data-nombre="${serv.nombre}" data-precio="${serv.precio}">Agendar</button>
+                    </div>
+                `;
+
+                if (serv.categoria.toLowerCase() === 'manos' && contenedorManos) {
+                    contenedorManos.innerHTML += tarjetaHTML;
+                } else if (serv.categoria.toLowerCase() === 'pies' && contenedorPies) {
+                    contenedorPies.innerHTML += tarjetaHTML;
+                }
+
+                // Renderizar en el listado de selección del Paso 2 de la reserva
+                const optionHTML = `
+                    <label class="tarjeta-seleccion-servicio">
+                        <input type="radio" name="servicio" value="${serv.nombre} — $${parseFloat(serv.precio).toFixed(2)}" data-id="${serv.id}">
+                        <div class="contenido-opcion-servicio">
+                            <span class="icono-opcion">${serv.icono || '💅'}</span>
+                            <div class="info-opcion">
+                                <h4>${serv.nombre}</h4>
+                                <p class="detalle-meta">${serv.duracion_minutos} min · <strong>$${parseFloat(serv.precio).toFixed(2)}</strong></p>
+                                <span class="etiqueta-categoria">${serv.categoria.toLowerCase() === 'manos' ? '💅 Manos' : '🦶 Pies'}</span>
+                            </div>
+                        </div>
+                    </label>
+                `;
+                if (contenedorSelectServicios) contenedorSelectServicios.innerHTML += optionHTML;
+            });
+
+            activarBotonesAgendarCatalogo();
+            activarSeleccionRadios();
+
+        } catch (error) {
+            console.error("Error al cargar los servicios de la BD:", error);
+        }
+    }
+
+    cargarServiciosBD();
+
+    // --- 2. BOTÓN "AGENDAR" DEL CATÁLOGO LLEVA AL PASO 2 CON EL SERVICIO SELECCIONADO ---
+    function activarBotonesAgendarCatalogo() {
+        document.querySelectorAll(".boton-agendar").forEach(boton => {
+            boton.addEventListener("click", (e) => {
+                const nombreServicio = e.target.getAttribute("data-nombre");
+
+                // Desplazar suavemente hasta la sección de reserva
+                document.getElementById("reserva").scrollIntoView({ behavior: 'smooth' });
+
+                // Marcar el radio button correspondiente en el Paso 2
+                document.querySelectorAll('input[name="servicio"]').forEach(radio => {
+                    if (radio.value.includes(nombreServicio)) {
+                        radio.checked = true;
+                        document.getElementById("btn-continuar-2").removeAttribute("disabled");
+                    }
+                });
+            });
+        });
+    }
+
+    function activarSeleccionRadios() {
+        const radiosServicio = document.querySelectorAll('input[name="servicio"]');
+        const btnContinuar2 = document.getElementById("btn-continuar-2");
+
+        radiosServicio.forEach(radio => {
+            radio.addEventListener("change", () => {
+                if (btnContinuar2) btnContinuar2.removeAttribute("disabled");
+            });
+        });
+    }
+
+    // --- 3. LÓGICA DEL MODAL DE INICIO DE SESIÓN ---
+    const modalLogin = document.getElementById("modal-login");
+    const btnAbrirLogin = document.getElementById("btn-abrir-login");
+    const btnCerrarLogin = document.getElementById("btn-cerrar-login");
+    const btnIngresar = document.querySelector(".boton-ingresar-modal");
+
+    if (btnAbrirLogin) {
+        btnAbrirLogin.addEventListener("click", () => {
+            if (modalLogin) modalLogin.classList.remove("oculto");
+        });
+    }
+
+    if (btnCerrarLogin) {
+        btnCerrarLogin.addEventListener("click", () => {
+            if (modalLogin) modalLogin.classList.add("oculto");
+        });
+    }
+
+    if (btnIngresar) {
+        btnIngresar.addEventListener("click", async (e) => {
+            e.preventDefault();
+
+            // Capturar los inputs dentro del modal de login
+            const inputUsuario = document.querySelector("#modal-login input[type='text'], #modal-login input[type='email']");
+            const inputPassword = document.querySelector("#modal-login input[type='password']");
+
+            const usuario = inputUsuario ? inputUsuario.value.trim() : "";
+            const password = inputPassword ? inputPassword.value.trim() : "";
+
+            try {
+                const respuesta = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, password })
+                });
+
+                const resultado = await respuesta.json();
+
+                if (respuesta.ok && resultado.exito) {
+                    window.location.href = resultado.redirect || "/cuenta.html";
+                } else {
+                    alert(resultado.error || "Credenciales incorrectas");
+                }
+            } catch (error) {
+                console.error("Error en el login:", error);
+                alert("No se pudo conectar con el servidor para iniciar sesión.");
+            }
+        });
+    }
+
+    // Pestañas catálogo (Manos / Pies)
+    const pestanasBtn = document.querySelectorAll(".pestana-btn");
+    const tabManos = document.getElementById("tab-manos");
+    const tabPies = document.getElementById("tab-pies");
+
+    pestanasBtn.forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            pestanasBtn.forEach(b => b.classList.remove("activo"));
+            e.target.classList.add("activo");
+            const tabSeleccionada = e.target.getAttribute("data-tab");
+            if (tabSeleccionada === "manos") {
+                if (tabManos) tabManos.classList.remove("oculto");
+                if (tabPies) tabPies.classList.add("oculto");
+            } else {
+                if (tabPies) tabPies.classList.remove("oculto");
+                if (tabManos) tabManos.classList.add("oculto");
+            }
+        });
+    });
+
+    // Validación y Pasos del Formulario
+    const inputNombre = document.getElementById("nombre");
+    const inputTelefono = document.getElementById("telefono");
+    const btnContinuar1 = document.getElementById("btn-continuar-1");
+
+    function validarPaso1() {
+        if (inputNombre && inputTelefono && btnContinuar1) {
+            if (inputNombre.value.trim() !== "" && inputTelefono.value.trim() !== "") {
+                btnContinuar1.removeAttribute("disabled");
+            } else {
+                btnContinuar1.setAttribute("disabled", "true");
+            }
+        }
+    }
+
+    if (inputNombre && inputTelefono) {
+        inputNombre.addEventListener("input", validarPaso1);
+        inputTelefono.addEventListener("input", validarPaso1);
+    }
+
+    const panelPaso1 = document.getElementById("panel-paso-1");
+    const panelPaso2 = document.getElementById("panel-paso-2");
+    const panelPaso3 = document.getElementById("panel-paso-3");
+    const indicador1 = document.getElementById("indicador-paso-1");
+    const indicador2 = document.getElementById("indicador-paso-2");
+    const indicador3 = document.getElementById("indicador-paso-3");
+    const etiquetaP1 = document.getElementById("etiqueta-p1");
+    const etiquetaP2 = document.getElementById("etiqueta-p2");
+    const etiquetaP3 = document.getElementById("etiqueta-p3");
+
+    if (btnContinuar1) {
+        btnContinuar1.addEventListener("click", () => {
+            panelPaso1.classList.add("oculto");
+            panelPaso2.classList.remove("oculto");
+            indicador1.classList.remove("activo");
+            indicador2.classList.add("activo");
+            etiquetaP1.classList.remove("activo");
+            etiquetaP2.classList.add("activo");
+        });
+    }
+
+    document.getElementById("btn-atras-2")?.addEventListener("click", () => {
+        panelPaso2.classList.add("oculto");
+        panelPaso1.classList.remove("oculto");
+        indicador2.classList.remove("activo");
+        indicador1.classList.add("activo");
+        etiquetaP2.classList.remove("activo");
+        etiquetaP1.classList.add("activo");
+    });
+
+    const btnContinuar2 = document.getElementById("btn-continuar-2");
+    if (btnContinuar2) {
+        btnContinuar2.addEventListener("click", () => {
+            panelPaso2.classList.add("oculto");
+            panelPaso3.classList.remove("oculto");
+            indicador2.classList.remove("activo");
+            indicador3.classList.add("activo");
+            etiquetaP2.classList.remove("activo");
+            etiquetaP3.classList.add("activo");
+        });
+    }
+
+    document.getElementById("btn-atras-3")?.addEventListener("click", () => {
+        panelPaso3.classList.add("oculto");
+        panelPaso2.classList.remove("oculto");
+        indicador3.classList.remove("activo");
+        indicador2.classList.add("activo");
+        etiquetaP3.classList.remove("activo");
+        etiquetaP2.classList.add("activo");
+    });
+// --- CARGAR FECHAS Y HORAS DISPONIBLES DESDE LA BD EN EL PASO 3 ---
+    let fechaElegida = null;
+    let horaElegida = null;
+    const contenedorFechas = document.getElementById("contenedor-fechas");
+    const contenedorHoras = document.getElementById("contenedor-horas");
+    const seccionHoras = document.getElementById("seccion-horas");
+    const btnConfirmarCita = document.getElementById("btn-confirmar-cita");
+    const resumenCita = document.getElementById("resumen-cita");
+
+    let horariosGlobales = [];
+
+    async function cargarHorariosDisponibles() {
+        try {
+            const respuesta = await fetch('/api/horarios');
+            const data = await respuesta.json();
+            
+            // Obtener la fecha actual en formato YYYY-MM-DD
+            const hoyStr = new Date().toISOString().split('T')[0];
+
+            // Filtrar solo los horarios disponibles (true/1) Y cuya fecha sea mayor o igual a hoy
+            horariosGlobales = data.filter(h => 
+                (h.disponible === true || h.disponible === 1) && 
+                h.fecha.split('T')[0] >= hoyStr
+            );
+
+            if (contenedorFechas) contenedorFechas.innerHTML = "";
+
+            // Agrupar fechas únicas
+            const fechasUnicas = [...new Set(horariosGlobales.map(h => h.fecha.split('T')[0]))];
+
+            if (fechasUnicas.length === 0) {
+                contenedorFechas.innerHTML = `<p style="grid-column: span 2; font-size: 0.8rem; color: #a0aec0; text-align: center;">No hay fechas disponibles por el momento.</p>`;
+                return;
+            }
+
+            fechasUnicas.forEach(fechaStr => {
+                const btnFecha = document.createElement("button");
+                btnFecha.type = "button";
+                btnFecha.className = "btn-fecha";
+                btnFecha.setAttribute("data-fecha", fechaStr);
+                
+                // Formato visual legible para el botón
+                const [anio, mes, dia] = fechaStr.split('-');
+                const fechaObj = new Date(anio, mes - 1, dia);
+                btnFecha.textContent = fechaObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+
+                btnFecha.addEventListener("click", () => {
+                    document.querySelectorAll(".btn-fecha").forEach(b => b.classList.remove("seleccionado"));
+                    btnFecha.classList.add("seleccionado");
+                    fechaElegida = fechaStr;
+
+                    // Mostrar horas asociadas a esta fecha
+                    mostrarHorasDeFecha(fechaStr);
+                });
+
+                contenedorFechas.appendChild(btnFecha);
+            });
+
+        } catch (error) {
+            console.error("Error al cargar horarios disponibles:", error);
+        }
+    }
+
+function formatearHoraAMPM(horaStr) {
+        if (!horaStr) return "";
+        const partes = horaStr.substring(0, 5).split(':');
+        let h = parseInt(partes[0]);
+        const m = partes[1];
+        const ampm = h >= 12 ? 'p. m.' : 'a. m.';
+        h = h % 12;
+        h = h ? h : 12;
+        const hStr = h < 10 ? '0' + h : h;
+        return `${hStr}:${m} ${ampm}`;
+    }
+
+    function mostrarHorasDeFecha(fechaSeleccionada) {
+        if (!contenedorHoras) return;
+        contenedorHoras.innerHTML = "";
+        seccionHoras.classList.remove("oculto");
+        horaElegida = null;
+        if (resumenCita) resumenCita.classList.add("oculto");
+        if (btnConfirmarCita) btnConfirmarCita.setAttribute("disabled", "true");
+
+        const horasFiltradas = horariosGlobales.filter(h => h.fecha.split('T')[0] === fechaSeleccionada);
+
+        horasFiltradas.forEach(h => {
+            const btnHora = document.createElement("button");
+            btnHora.type = "button";
+            btnHora.className = "btn-hora";
+            const horaFormateada24 = h.hora.substring(0, 5); // Valor técnico 24h
+            const horaLegibleAMPM = formatearHoraAMPM(h.hora); // Texto visual AM/PM
+            
+            btnHora.setAttribute("data-hora", horaFormateada24);
+            btnHora.textContent = horaLegibleAMPM;
+
+            btnHora.addEventListener("click", () => {
+                document.querySelectorAll(".btn-hora").forEach(b => b.classList.remove("seleccionado"));
+                btnHora.classList.add("seleccionado");
+                horaElegida = horaFormateada24; // Mantiene el valor para enviar al servidor
+
+                const servicioSeleccionado = document.querySelector('input[name="servicio"]:checked');
+                if (document.getElementById("resumen-cliente")) {
+                    document.getElementById("resumen-cliente").innerHTML = `👤 <strong>${inputNombre.value}</strong> · 📞 ${inputTelefono.value}`;
+                }
+                if (document.getElementById("resumen-servicio")) {
+                    document.getElementById("resumen-servicio").innerHTML = `💅 ${servicioSeleccionado ? servicioSeleccionado.value : 'Servicio general'}`;
+                }
+                if (document.getElementById("resumen-fechahora")) {
+                    document.getElementById("resumen-fechahora").innerHTML = `📅 ${fechaElegida} a las ${horaLegibleAMPM}`;
+                }
+
+                if (resumenCita) resumenCita.classList.remove("oculto");
+                if (fechaElegida && horaElegida && btnConfirmarCita) {
+                    btnConfirmarCita.removeAttribute("disabled");
+                }
+            });
+
+            contenedorHoras.appendChild(btnHora);
+        });
+    }
+    // Llamar a la función cuando el usuario llega al Paso 2 o al cargar la página
+    cargarHorariosDisponibles();
+    // --- 4. GUARDAR EN LA DB AL CONFIRMAR CITA ---
+    const panelExito = document.getElementById("panel-exito");
+    
+    if (btnConfirmarCita) {
+        btnConfirmarCita.addEventListener("click", async () => {
+            const servicioSeleccionado = document.querySelector('input[name="servicio"]:checked');
+            const servicioId = servicioSeleccionado ? servicioSeleccionado.getAttribute("data-id") : 1;
+
+            const datosCita = {
+                nombre: inputNombre.value.trim(),
+                telefono: inputTelefono.value.trim(),
+                servicio_id: servicioId,
+                fecha: fechaElegida, // Uso correcto de la fecha seleccionada dinámicamente
+                hora: horaElegida + ":00"
+            };
+
+            try {
+                const response = await fetch('/api/citas/agendar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datosCita)
+                });
+
+                const resultado = await response.json();
+                if (response.ok) {
+                    panelPaso3.classList.add("oculto");
+                    if (document.getElementById("exito-fechahora")) {
+                        document.getElementById("exito-fechahora").innerText = `${fechaElegida} a las ${horaElegida}`;
+                    }
+                    if (document.getElementById("exito-servicio") && servicioSeleccionado) {
+                        document.getElementById("exito-servicio").innerText = servicioSeleccionado.value.split("—")[0].trim();
+                    }
+                    if (panelExito) panelExito.classList.remove("oculto");
+                } else {
+                    alert("Error al registrar la cita: " + resultado.error);
+                }
+            } catch (error) {
+                console.error("Error de red:", error);
+                alert("No se pudo conectar con el servidor para guardar la cita.");
+            }
+        });
+    }
+
+    document.getElementById("btn-reiniciar-cita")?.addEventListener("click", () => {
+        window.location.reload();
+    });
+});
