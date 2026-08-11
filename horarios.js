@@ -185,6 +185,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             console.error("Error al eliminar el horario:", error);
         }
     }
+const errorHora = document.getElementById("error-hora");
 
     if (formAgregar) {
         formAgregar.addEventListener("submit", async (e) => {
@@ -207,8 +208,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
 
             if (yaExiste) {
-                alert("⚠️ Esta hora ya se encuentra agendada en el sistema para esta fecha.");
+                errorHora.textContent = "⚠️ Esta hora ya se encuentra agendada en el sistema para esta fecha.";
+                errorHora.style.display = "block";
+                displayHora.style.borderColor = "#e53e3e";
                 return;
+            } else {
+                errorHora.style.display = "none";
+                displayHora.style.borderColor = "#f8bbd0"; // O el color de borde normal que uses
             }
 
             try {
@@ -220,6 +226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 if (res.ok) {
                     formAgregar.reset();
+                    errorHora.style.display = "none";
                     inputFecha.setAttribute("min", hoyStr);
                     cargarHorarios();
                 }
