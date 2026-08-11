@@ -28,56 +28,39 @@
                 <h3 class="titulo-form">➕ Agregar Nuevo Horario</h3>
                 <form id="form-agregar-horario">
                     <div class="grupo-input">
-    <label>Hora</label>
-    <div class="input-personalizado" id="selector-hora-custom">
-        <div class="input-display" id="display-hora">
-            <span id="texto-hora-seleccionada">09:00 a. m.</span>
-            <span class="icono-reloj">🕒</span>
-        </div>
-        <!-- Menú desplegable flotante de columnas -->
-        <div class="dropdown-reloj oculto" id="dropdown-reloj">
-            <div class="columna-scroll" id="col-horas">
-                <!-- Se llena con JS -->
-            </div>
-            <div class="columna-scroll" id="col-minutos">
-                <!-- Se llena con JS -->
-            </div>
-            <div class="columna-scroll" id="col-ampm">
-                <div class="opcion-tiempo seleccionado" data-val="a. m.">a. m.</div>
-                <div class="opcion-tiempo" data-val="p. m.">p. m.</div>
-            </div>
-        </div>
-    </div>
-    <!-- Input oculto para enviar el valor real a la BD en formato 24h (ej. 14:00) -->
-    <input type="hidden" id="input-hora-valor" value="09:00" required>
-    <!-- Mensaje de error personalizado en línea -->
-    <small id="error-hora" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
-</div>
+                        <label>Fecha</label>
+                        <div class="input-personalizado">
+                            <input type="date" id="input-fecha" required>
+                        </div>
+                        <small id="error-fecha" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+                    </div>
 
                     <div class="grupo-input">
-    <label>Hora</label>
-    <div class="input-personalizado" id="selector-hora-custom">
-        <div class="input-display" id="display-hora">
-            <span id="texto-hora-seleccionada">09:00 a. m.</span>
-            <span class="icono-reloj">🕒</span>
-        </div>
-        <!-- Menú desplegable flotante de columnas -->
-        <div class="dropdown-reloj oculto" id="dropdown-reloj">
-            <div class="columna-scroll" id="col-horas">
-                <!-- Se llena con JS -->
-            </div>
-            <div class="columna-scroll" id="col-minutos">
-                <!-- Se llena con JS -->
-            </div>
-            <div class="columna-scroll" id="col-ampm">
-                <div class="opcion-tiempo seleccionado" data-val="a. m.">a. m.</div>
-                <div class="opcion-tiempo" data-val="p. m.">p. m.</div>
-            </div>
-        </div>
-    </div>
-    <!-- Input oculto para enviar el valor real a la BD en formato 24h (ej. 14:00) -->
-    <input type="hidden" id="input-hora-valor" value="09:00" required>
-</div>
+                        <label>Hora</label>
+                        <div class="input-personalizado" id="selector-hora-custom">
+                            <div class="input-display" id="display-hora">
+                                <span id="texto-hora-seleccionada">09:00 a. m.</span>
+                                <span class="icono-reloj">🕒</span>
+                            </div>
+                            <!-- Menú desplegable flotante de columnas -->
+                            <div class="dropdown-reloj oculto" id="dropdown-reloj">
+                                <div class="columna-scroll" id="col-horas">
+                                    <!-- Se llena con JS -->
+                                </div>
+                                <div class="columna-scroll" id="col-minutos">
+                                    <!-- Se llena con JS -->
+                                </div>
+                                <div class="columna-scroll" id="col-ampm">
+                                    <div class="opcion-tiempo seleccionado" data-val="a. m.">a. m.</div>
+                                    <div class="opcion-tiempo" data-val="p. m.">p. m.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Input oculto para enviar el valor real a la BD en formato 24h (ej. 14:00) -->
+                        <input type="hidden" id="input-hora-valor" value="09:00" required>
+                        <!-- Mensaje de error personalizado en línea -->
+                        <small id="error-hora" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+                    </div>
 
                     <button type="submit" class="btn-agregar">+ Agregar</button>
                 </form>

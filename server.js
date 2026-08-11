@@ -31,11 +31,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'bienvenido.html'));
 });
 
-// ==========================================
-// API ENDPOINT: DASHBOARD 
-// ==========================================
 app.get('/api/dashboard', (req, res) => {
-    // 1. Consultar totales generales y contadores de clientes (Directos vs Cita Previa)
     const queryStats = `
         SELECT 
             COALESCE(SUM(monto_total), 0) AS ingresosTotales,
@@ -46,7 +42,6 @@ app.get('/api/dashboard', (req, res) => {
         FROM clientes
     `;
 
-    // 2. Contar citas pendientes reales (basado en estado_pago o tipo)
     const queryCitasPendientes = `
         SELECT COUNT(*) AS citasPendientes 
         FROM clientes c
@@ -54,29 +49,28 @@ app.get('/api/dashboard', (req, res) => {
         WHERE c.estado_pago = 'Pendiente'
     `;
 
-    // 3. Obtener clientes recientes (citas de fechas anteriores a la actual)
+    // 1. Clientes recientes: Aquellos cuya fecha y hora ya pasaron respecto al momento actual
     const queryClientesRecientes = `
-        SELECT c.nombre, s.nombre AS servicio, c.monto_total, c.estado_pago, h.fecha 
+        SELECT c.nombre, s.nombre AS servicio, c.monto_total, c.estado_pago, h.fecha, h.hora 
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
-        WHERE h.fecha < CURDATE()
-        ORDER BY h.fecha DESC, c.id DESC
+        WHERE TIMESTAMP(h.fecha, h.hora) < NOW()
+        ORDER BY h.fecha DESC, h.hora DESC, c.id DESC
         LIMIT 4
     `;
 
-    // 4. Próximas citas reales unidas con la tabla de horarios
+    // 2. Próximas citas: Aquellas cuya fecha y hora aún no han ocurrido
     const queryProximasCitas = `
         SELECT c.nombre, s.nombre AS servicio, h.fecha, h.hora, c.estado_pago
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
-        WHERE h.fecha >= CURDATE()
+        WHERE TIMESTAMP(h.fecha, h.hora) >= NOW()
         ORDER BY h.fecha ASC, h.hora ASC
         LIMIT 3
     `;
 
-    // Ejecutar consultas de forma estructurada
     db.query(queryStats, (err, statsRes) => {
         if (err) {
             console.error("Error en stats dashboard:", err);
@@ -103,7 +97,6 @@ app.get('/api/dashboard', (req, res) => {
 
                     const stats = statsRes[0];
 
-                    // Mapear clientes recientes para darles el formato visual (clases e iniciales)
                     const clientesRecientesFormatted = clientesRecRes.map(cli => {
                         let claseEstado = "pendiente";
                         if (cli.estado_pago === "Pagado") claseEstado = "pagado";
@@ -119,11 +112,9 @@ app.get('/api/dashboard', (req, res) => {
                         };
                     });
 
-                    // Mapear próximas citas con formato de hora AM/PM
                     const proximasCitasFormatted = proximasCitasRes.map(cita => {
                         const fechaFormateada = cita.fecha ? new Date(cita.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : 'Pronto';
                         
-                        // Lógica para formatear la hora a AM/PM
                         let horaFormateada = '';
                         if (cita.hora) {
                             const partesHora = cita.hora.substring(0, 5).split(':');
@@ -136,16 +127,26 @@ app.get('/api/dashboard', (req, res) => {
                             horaFormateada = `${hStr}:${m} ${ampm}`;
                         }
 
+                        // Mostrar el estado de pago real en lugar de forzar "Confirmada"
+                        let textoEstado = '⏳ Pendiente';
+                        let claseBadge = 'pendiente';
+                        if (cita.estado_pago === 'Pagado') {
+                            textoEstado = '✓ Pagado';
+                            claseBadge = 'confirmada'; // mantiene el estilo visual verde
+                        } else if (cita.estado_pago === 'Parcial') {
+                            textoEstado = '🔸 Parcial';
+                            claseBadge = 'parcial';
+                        }
+
                         return {
                             nombre: cita.nombre,
                             servicio: cita.servicio || "Cita de Belleza",
                             fechaHora: `📅 ${fechaFormateada} · ⏰ ${horaFormateada}`,
-                            estado: cita.estado_pago === 'Pagado' ? 'Confirmada' : 'Pendiente',
-                            claseEstado: cita.estado_pago === 'Pagado' ? 'confirmada' : 'pendiente'
+                            estado: textoEstado,
+                            claseEstado: claseBadge
                         };
                     });
 
-                    // Enviar respuesta consolidada al frontend (cuenta.js)
                     res.json({
                         ingresosTotales: `$${Number(stats.ingresosTotales).toFixed(2)}`,
                         pagosPendientes: `$${Number(stats.pagosPendientes).toFixed(2)}`,
@@ -161,7 +162,6 @@ app.get('/api/dashboard', (req, res) => {
         });
     });
 });
-
 // ==========================================
 // API ENDPOINTS: SERVICIOS (CRUD Completo)
 // ==========================================
