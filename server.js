@@ -10,9 +10,9 @@ app.use(express.json());
 // Configuración de la conexión a tu base de datos MySQL
 const db = mysql.createConnection({
     host: 'gateway01.us-east-1.prod.aws.tidbcloud.com',
-    user: '4MKffYJWuT8pqd2.root',
+    user: '4MKf1YJWuT8pqd2.root',
     password: '',
-    database: 'sys', // O el nombre de tu base de datos si creaste otra
+    database: 'lin', // O el nombre de tu base de datos si creaste otra
     port: 4000,
     ssl: {
         minVersion: 'TLSv1.2',
