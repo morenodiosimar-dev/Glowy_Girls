@@ -39,11 +39,11 @@ db.connect(err => {
     console.log('¡Conectado exitosamente a la base de datos!');
 });
 // Servir archivos estáticos
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname, '../')));
 
 // Ruta raíz para que abra directamente la página de bienvenida
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'bienvenido.html'));
+    res.sendFile(path.join(__dirname, '../bienvenido.html'));
 });
 
 app.get('/api/dashboard', (req, res) => {
