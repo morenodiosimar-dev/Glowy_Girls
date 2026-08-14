@@ -458,6 +458,5 @@ app.post('/api/login', (req, res) => {
 });
 
 // Inicializar Servidor
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo en http://localhost:${PORT}`);
-});
+// Exportar la aplicación para Vercel
+module.exports = app;
