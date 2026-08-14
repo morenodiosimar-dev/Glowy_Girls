@@ -186,55 +186,66 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 const errorHora = document.getElementById("error-hora");
+let enviandoHorario = false; // Bandera anti-duplicados
 
-    if (formAgregar) {
-        formAgregar.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const fecha = inputFecha.value;
-            const hora = document.getElementById("input-hora-valor").value; // Formato 24h ej "22:00"
+if (formAgregar) {
+    formAgregar.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        
+        if (enviandoHorario) return; // Si ya se está enviando, ignora el clic extra
+        
+        const fecha = inputFecha.value;
+        const hora = document.getElementById("input-hora-valor").value;
 
-            if (fecha < hoyStr) {
-                alert("⚠️ No puedes registrar horarios en una fecha ya pasada. Selecciona una fecha válida.");
-                inputFecha.value = "";
-                return;
-            }
+        if (fecha < hoyStr) {
+            alert("⚠️ No puedes registrar horarios en una fecha ya pasada.");
+            inputFecha.value = "";
+            return;
+        }
 
-            // VALIDACIÓN DE DUPLICADOS EN LA LISTA
-            const horaCorta = hora.substring(0, 5);
-            const yaExiste = horariosGlobalesCache.some(h => {
-                const fDb = h.fecha.split('T')[0];
-                const hDb = h.hora.substring(0, 5);
-                return fDb === fecha && hDb === horaCorta;
+        const horaCorta = hora.substring(0, 5);
+        const yaExiste = horariosGlobalesCache.some(h => {
+            const fDb = h.fecha.split('T')[0];
+            const hDb = h.hora.substring(0, 5);
+            return fDb === fecha && hDb === horaCorta;
+        });
+
+        if (yaExiste) {
+            errorHora.textContent = "⚠️ Esta hora ya se encuentra agendada en el sistema.";
+            errorHora.style.display = "block";
+            displayHora.style.borderColor = "#e53e3e";
+            return;
+        } else {
+            errorHora.style.display = "none";
+            displayHora.style.borderColor = "#f8bbd0";
+        }
+
+        const btnSubmit = formAgregar.querySelector('button[type="submit"]');
+        
+        try {
+            enviandoHorario = true; // Bloqueamos
+            if (btnSubmit) btnSubmit.disabled = true; // Desactivar botón visualmente
+
+            const res = await fetch('/api/horarios', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fecha, hora, disponible: true })
             });
 
-            if (yaExiste) {
-                errorHora.textContent = "⚠️ Esta hora ya se encuentra agendada en el sistema para esta fecha.";
-                errorHora.style.display = "block";
-                displayHora.style.borderColor = "#e53e3e";
-                return;
-            } else {
+            if (res.ok) {
+                formAgregar.reset();
                 errorHora.style.display = "none";
-                displayHora.style.borderColor = "#f8bbd0"; // O el color de borde normal que uses
+                inputFecha.setAttribute("min", hoyStr);
+                await cargarHorarios(); // Esperar a recargar
             }
-
-            try {
-                const res = await fetch('/api/horarios', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fecha, hora, disponible: true })
-                });
-
-                if (res.ok) {
-                    formAgregar.reset();
-                    errorHora.style.display = "none";
-                    inputFecha.setAttribute("min", hoyStr);
-                    cargarHorarios();
-                }
-            } catch (error) {
-                console.error("Error al agregar horario:", error);
-            }
-        });
-    }
+        } catch (error) {
+            console.error("Error al agregar horario:", error);
+        } finally {
+            enviandoHorario = false; // Liberamos
+            if (btnSubmit) btnSubmit.disabled = false; // Reactivamos botón
+        }
+    });
+}
 
     cargarHorarios();
 

@@ -4,30 +4,32 @@ const mysql = require('mysql2');
 const app = express();
 const PORT = 3000;
 
-// Middleware para leer JSON en el body (debe ir antes de las rutas)
+// Middleware para leer JSON en el body
 app.use(express.json());
 
-// Configuración de la conexión a tu base de datos MySQL
-const db = mysql.createConnection({
-    host: 'gateway01.us-east-1.prod.aws.tidbcloud.com',
-    user: '4MKf1YJWuT8pqd2.root',
-    password: '',
-    database: 'lin', // O el nombre de tu base de datos si creaste otra
-    port: 4000,
-    ssl: {
-        minVersion: 'TLSv1.2',
-        rejectUnauthorized: true
-    }
-});
+let db;
+
+if (process.env.DATABASE_URL) {
+    // Si estamos en Vercel, parseamos o usamos la URL de TiDB Cloud con los parámetros SSL requeridos
+    db = mysql.createConnection(process.env.DATABASE_URL);
+} else {
+    // Si estás en tu PC local con XAMPP
+    db = mysql.createConnection({
+        host: 'localhost',
+        user: 'root',
+        password: '',
+        database: 'lin',
+        port: 3306
+    });
+}
 
 db.connect(err => {
     if (err) {
-        console.error('Error al conectar a la base de datos MySQL:', err);
+        console.error('Error al conectar a la base de datos:', err);
         return;
     }
-    console.log('¡Conectado exitosamente a la base de datos MySQL!');
+    console.log('¡Conectado exitosamente a la base de datos!');
 });
-
 // Servir archivos estáticos
 app.use(express.static(path.join(__dirname)));
 
