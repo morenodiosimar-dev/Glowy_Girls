@@ -9,13 +9,18 @@ app.use(express.json());
 
 let db;
 
-if (process.env.DATABASE_URL) {
-db = mysql.createConnection({
-        uri: process.env.DATABASE_URL,
+
+if (process.env.HOST_DE_LA_BASE_DE_DATOS) {
+    // Si estamos en Vercel, usamos la misma estructura del proyecto de servicio comunitario
+    db = mysql.createConnection({
+        host: process.env.HOST_DE_LA_BASE_DE_DATOS,
+        user: process.env.USUARIO_DE_LA_BASE_DE_DATOS,
+        password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
+        database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS,
+        port: Number(process.env.Puerto_DB || 4000),
         ssl: { rejectUnauthorized: true }
     });
-}
-        else {
+} else {
     // Si estás en tu PC local con XAMPP
     db = mysql.createConnection({
         host: 'localhost',
