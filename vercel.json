@@ -1,12 +1,13 @@
 {
   "version": 2,
+  "functions": {
+    "api/server.js": {
+      "maxDuration": 10
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/server.js"
-    },
-    {
-      "source": "/((?!api/).*)",
+      "source": "/(.*)",
       "destination": "/api/server.js"
     }
   ]
