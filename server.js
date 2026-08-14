@@ -10,9 +10,12 @@ app.use(express.json());
 let db;
 
 if (process.env.DATABASE_URL) {
-    // Si estamos en Vercel, parseamos o usamos la URL de TiDB Cloud con los parámetros SSL requeridos
-    db = mysql.createConnection(process.env.DATABASE_URL);
-} else {
+db = mysql.createConnection({
+        uri: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: true }
+    });
+}
+        else {
     // Si estás en tu PC local con XAMPP
     db = mysql.createConnection({
         host: 'localhost',
