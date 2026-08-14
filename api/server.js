@@ -2,35 +2,35 @@ const express = require('express');
 const path = require('path');
 const mysql = require('mysql2'); 
 const app = express();
-const PORT = 3000;
 
-// Middleware para leer JSON en el body
 app.use(express.json());
 
-let db;
+// 1. CONFIGURACIÓN DEL POOL (Cambia createConnection por createPool)
+const dbConfig = {
+    host: process.env.HOST_DE_LA_BASE_DE_DATOS || 'localhost',
+    user: process.env.USUARIO_DE_LA_BASE_DE_DATOS || 'root',
+    password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
+    database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS || 'lin',
+    port: Number(process.env.Puerto_DB || 3306),
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
+};
 
-
+// Si estás en Vercel, añade SSL
 if (process.env.HOST_DE_LA_BASE_DE_DATOS) {
-    // Si estamos en Vercel, usamos la misma estructura del proyecto de servicio comunitario
-    db = mysql.createConnection({
-        host: process.env.HOST_DE_LA_BASE_DE_DATOS,
-        user: process.env.USUARIO_DE_LA_BASE_DE_DATOS,
-        password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
-        database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS,
-        port: Number(process.env.Puerto_DB || 4000),
-        ssl: { rejectUnauthorized: true }
-    });
-} else {
-    // Si estás en tu PC local con XAMPP
-    db = mysql.createConnection({
-        host: 'localhost',
-        user: 'root',
-        password: '',
-        database: 'lin',
-        port: 3306
-    });
+    dbConfig.ssl = { rejectUnauthorized: true };
 }
 
+const pool = mysql.createPool(dbConfig);
+
+// 2. CREA UNA FUNCIÓN AYUDANTE PARA CONSULTAS
+// Esto evita que tengas que manejar la conexión manualmente en cada endpoint
+const db = {
+    query: (sql, params, callback) => {
+        pool.query(sql, params, callback);
+    }
+};
 db.connect(err => {
     if (err) {
         console.error('Error al conectar a la base de datos:', err);
@@ -456,7 +456,9 @@ app.post('/api/login', (req, res) => {
         res.status(401).json({ exito: false, error: "Usuario o contraseña incorrectos" });
     }
 });
-
-// Inicializar Servidor
+/*
+app.listen(PORT, () => {
+    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+});*/
 // Exportar la aplicación para Vercel
 module.exports = app;
