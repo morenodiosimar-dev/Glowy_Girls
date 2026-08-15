@@ -2,44 +2,52 @@ const express = require('express');
 const path = require('path');
 const mysql = require('mysql2'); 
 const app = express();
+const PORT = 3000;
 
+// Middleware para leer JSON en el body
 app.use(express.json());
 
-// 1. CONFIGURACIÓN DEL POOL (Cambia createConnection por createPool)
-const dbConfig = {
-    host: process.env.HOST_DE_LA_BASE_DE_DATOS || 'localhost',
-    user: process.env.USUARIO_DE_LA_BASE_DE_DATOS || 'root',
-    password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
-    database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS || 'lin',
-    port: Number(process.env.Puerto_DB || 3306),
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
-};
+let db;
 
-// Si estás en Vercel, añade SSL
-if (process.env.HOST_DE_LA_BASE_DE_DATOS) {
-    dbConfig.ssl = { rejectUnauthorized: true };
+
+try {
+    const dbConfig = {
+        host: process.env.HOST_DE_LA_BASE_DE_DATOS || 'gateway01.us-east-1.prod.aws.tidbcloud.com', 
+        user: process.env.USUARIO_DE_LA_BASE_DE_DATOS || '4MKf1YJWuT8pqd2.root',
+        password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
+        database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS || 'lin',
+        port: parseInt(process.env.Puerto_DB) || 4000,
+        ssl: { rejectUnauthorized: false }, // Requerido para TiDB Cloud
+        waitForConnections: true,
+        connectionLimit: 10
+    };
+
+    db = mysql.createPool(dbConfig);
+    console.log('✅ Pool de conexión creado exitosamente');
+
+} catch (error) {
+    console.error('❌ Error al configurar el pool:', error.message);
 }
 
-const pool = mysql.createPool(dbConfig);
 
-// 2. CREA UNA FUNCIÓN AYUDANTE PARA CONSULTAS
-// Esto evita que tengas que manejar la conexión manualmente en cada endpoint
-const db = {
-    query: (sql, params, callback) => {
-        pool.query(sql, params, callback);
-    }
-};
-db.connect(err => {
+db.getConnection((err, connection) => {
     if (err) {
-        console.error('Error al conectar a la base de datos:', err);
-        return;
+        console.error('❌ Error al conectar a MySQL:', err.message);
+        console.error('Detalles:', err);
+    } else {
+        console.log('✅ Conectado a MySQL (Pool activo)');
+        connection.release();
     }
-    console.log('¡Conectado exitosamente a la base de datos!');
 });
-// Servir archivos estáticos
-app.use(express.static(path.join(__dirname, '../')));
+
+db.on('error', (err) => {
+    console.error('❌ Error en el pool de MySQL:', err.message);
+    if (err.code === 'PROTOCOL_CONNECTION_LOST') {
+        console.error('⚠️ Conexión perdida. El pool intentará reconectar automáticamente.');
+    }
+});
+/*Servir archivos estáticos
+app.use(express.static(path.join(__dirname, '../')));*/
 
 // Ruta raíz para que abra directamente la página de bienvenida
 app.get('/', (req, res) => {
