@@ -16,8 +16,8 @@ try {
         user: process.env.USUARIO_DE_LA_BASE_DE_DATOS || '4MKf1YJWuT8pqd2.root',
         password: process.env.CONTRASENA_DE_BASE_DE_DATOS || '',
         database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS || 'lin',
-        port: parseInt(process.env.Puerto_DB) || 4000,
-        ssl: { rejectUnauthorized: false }, // Requerido para TiDB Cloud
+        port: parseInt(process.env.PUERTO_DB) || 4000,
+        ssl: { rejectUnauthorized: false }, 
         waitForConnections: true,
         connectionLimit: 10
     };
