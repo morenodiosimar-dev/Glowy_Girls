@@ -9,7 +9,7 @@
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "api/bienvenido.js"
+      "dest": "api/server.js"
     }
   ]
 }
