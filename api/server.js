@@ -46,8 +46,8 @@ db.on('error', (err) => {
         console.error('⚠️ Conexión perdida. El pool intentará reconectar automáticamente.');
     }
 });
-/*Servir archivos estáticos
-app.use(express.static(path.join(__dirname, '../')));*/
+//Servir archivos estáticos
+app.use(express.static(path.join(__dirname, '../')));
 
 // Ruta raíz para que abra directamente la página de bienvenida
 app.get('/', (req, res) => {
