@@ -47,7 +47,7 @@ db.on('error', (err) => {
     }
 });
 //Servir archivos estáticos
-app.use(express.static(path.join(__dirname, '../')));
+app.use(express.static(path.join(__dirname, 'LIN/')));
 
 // Ruta raíz para que abra directamente la página de bienvenida
 app.get('/', (req, res) => {
