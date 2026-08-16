@@ -1,12 +1,12 @@
 {
-  "version": 2,
-  "builds": [
-    {
-      "src": "api/server.js",
-      "use": "@vercel/node"
+  "functions": {
+    "api/server.js": {
+      "includeFiles": [
+        "*.html",
+        "*.css",
+        "*.js",
+        "img/**"
+      ]
     }
-  ],
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/server.js" }
-  ]
+  }
 }
