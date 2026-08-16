@@ -1,27 +1,18 @@
 {
-  "version": "2.0.0",
-  "builds": [
+  "name": "lin",
+  "version": "2",
+  "rewrites": [
     {
-      "src": "api/server.js",
-      "use": "@vercel/node",
-      "config": {
-        "includeFiles": [
-          "*.html",
-          "*.css",
-          "*.js",
-          "img/**"
-        ]
-      }
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
-      "dest": "/$1"
+      "source": "/api/(.*)",
+      "destination": "/api/server.js"
     },
     {
-      "src": "/(.*)",
-      "dest": "/api/server.js"
+      "source": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
+      "destination": "/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/server.js"
     }
   ]
 }
