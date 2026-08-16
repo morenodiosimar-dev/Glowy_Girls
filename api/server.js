@@ -10,7 +10,13 @@ const cors = require('cors');
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors());
+//Servir archivos estáticos
+app.use(express.static(path.join(__dirname, '../')));
 
+// Ruta raíz para que abra directamente la página de bienvenida
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../bienvenido.html'));
+});
 let db;
 
 // Bloquear archivos sensibles
@@ -58,13 +64,7 @@ db.on('error', (err) => {
         console.error('⚠️ Conexión perdida. El pool intentará reconectar automáticamente.');
     }
 });
-//Servir archivos estáticos
-app.use(express.static(path.join(__dirname, '../')));
 
-// Ruta raíz para que abra directamente la página de bienvenida
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, '../bienvenido.html'));
-});
 
 app.get('/api/dashboard', (req, res) => {
     const queryStats = `
