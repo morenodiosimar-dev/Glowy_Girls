@@ -2,7 +2,8 @@ const express = require('express');
 const path = require('path');
 const mysql = require('mysql2'); 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const cors = require('cors');
 
 // Middleware para leer JSON en el body
 app.use(express.json());
