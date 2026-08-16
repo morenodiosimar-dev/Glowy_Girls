@@ -1,13 +1,27 @@
 {
-  "name": "lin",
-  "version": "1.0.0",
-  "main": "server.js",
-  "scripts": {
-    "start": "node api/server.js"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^5.2.1",
-    "mysql2": "^3.23.2"
-  }
+  "version": "2.0.0",
+  "builds": [
+    {
+      "src": "api/server.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "*.html",
+          "*.css",
+          "*.js",
+          "img/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
+      "dest": "/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/server.js"
+    }
+  ]
 }
