@@ -1,12 +1,19 @@
 {
-  "functions": {
-    "api/server.js": {
-      "includeFiles": [
-        "*.html",
-        "*.css",
-        "*.js",
-        "img/**"
-      ]
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/server.js",
+      "use": "@vercel/node"
     }
-  }
+  ],
+  "routes": [
+    {
+      "src": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
+      "dest": "/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/server.js"
+    }
+  ]
 }
