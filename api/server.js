@@ -5,21 +5,17 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const cors = require('cors');
 
-
-// Middleware para leer JSON en el body
+// ==========================================
+// 1. CONFIGURACIÓN DE MIDDLEWARES (PRIMERO)
+// ==========================================
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors());
-//Servir archivos estáticos
+
+// Servir archivos estáticos (CSS, JS, imágenes) desde la raíz del proyecto
 app.use(express.static(path.join(__dirname, '../')));
 
-// Ruta raíz para que abra directamente la página de bienvenida
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, '../bienvenido.html'));
-});
-let db;
-
-// Bloquear archivos sensibles
+// Bloquear archivos sensibles para que no se descarguen desde el navegador
 app.use((req, res, next) => {
     const blocked = ['server.js', 'package.json', 'package-lock.json'];
     if (blocked.includes(path.basename(req.path))) {
@@ -27,6 +23,11 @@ app.use((req, res, next) => {
     }
     next();
 });
+
+// ==========================================
+// 2. CONFIGURACIÓN DE LA BASE DE DATOS
+// ==========================================
+let db;
 
 try {
     const dbConfig = {
@@ -47,7 +48,6 @@ try {
     console.error('❌ Error al configurar el pool:', error.message);
 }
 
-
 db.getConnection((err, connection) => {
     if (err) {
         console.error('❌ Error al conectar a MySQL:', err.message);
@@ -65,7 +65,16 @@ db.on('error', (err) => {
     }
 });
 
+// ==========================================
+// 3. RUTA RAÍZ
+// ==========================================
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../bienvenido.html'));
+});
 
+// ==========================================
+// 4. API ENDPOINTS: DASHBOARD
+// ==========================================
 app.get('/api/dashboard', (req, res) => {
     const queryStats = `
         SELECT 
@@ -84,7 +93,6 @@ app.get('/api/dashboard', (req, res) => {
         WHERE c.estado_pago = 'Pendiente'
     `;
 
-    // 1. Clientes recientes: Aquellos cuya fecha y hora ya pasaron respecto al momento actual
     const queryClientesRecientes = `
         SELECT c.nombre, s.nombre AS servicio, c.monto_total, c.estado_pago, h.fecha, h.hora 
         FROM clientes c
@@ -95,7 +103,6 @@ app.get('/api/dashboard', (req, res) => {
         LIMIT 4
     `;
 
-    // 2. Próximas citas: Aquellas cuya fecha y hora aún no han ocurrido
     const queryProximasCitas = `
         SELECT c.nombre, s.nombre AS servicio, h.fecha, h.hora, c.estado_pago
         FROM clientes c
@@ -162,12 +169,11 @@ app.get('/api/dashboard', (req, res) => {
                             horaFormateada = `${hStr}:${m} ${ampm}`;
                         }
 
-                        // Mostrar el estado de pago real en lugar de forzar "Confirmada"
                         let textoEstado = '⏳ Pendiente';
                         let claseBadge = 'pendiente';
                         if (cita.estado_pago === 'Pagado') {
                             textoEstado = '✓ Pagado';
-                            claseBadge = 'confirmada'; // mantiene el estilo visual verde
+                            claseBadge = 'confirmada';
                         } else if (cita.estado_pago === 'Parcial') {
                             textoEstado = '🔸 Parcial';
                             claseBadge = 'parcial';
@@ -197,13 +203,12 @@ app.get('/api/dashboard', (req, res) => {
         });
     });
 });
+
 // ==========================================
 // API ENDPOINTS: SERVICIOS (CRUD Completo)
 // ==========================================
-
 app.get('/api/servicios', (req, res) => {
     const categoria = req.query.categoria; 
-
     let consulta = 'SELECT * FROM servicios';
     let parametros = [];
 
@@ -409,7 +414,7 @@ app.put('/api/pagos/:id', (req, res) => {
 });
 
 // ==========================================
-// API ENDPOINT: REGISTRAR CITA / CLIENTE NUEVO (PÁGINA PRINCIPAL)
+// API ENDPOINT: REGISTRAR CITA / CLIENTE NUEVO
 // ==========================================
 app.post('/api/citas/agendar', (req, res) => {
     const { nombre, telefono, servicio_id, fecha, hora } = req.body;
@@ -476,9 +481,6 @@ app.post('/api/login', (req, res) => {
         res.status(401).json({ exito: false, error: "Usuario o contraseña incorrectos" });
     }
 });
-/*
-app.listen(PORT, () => {
-    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-});*/
+
 // Exportar la aplicación para Vercel
 module.exports = app;
