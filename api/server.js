@@ -24,11 +24,11 @@ app.use((req, res, next) => {
 
 try {
     const dbConfig = {
-        host: process.env.HOST_DE_LA_BASE_DE_DATOS || 'gateway01.us-east-1.prod.aws.tidbcloud.com', 
-        user: process.env.USUARIO_DE_LA_BASE_DE_DATOS || '4MKf1YJWuT8pqd2.root',
-        password: process.env.CONTRASENA_DE_BASE_DE_DATOS || 'GDr6T7Rl46kwiIXj',
-        database: process.env.NOMBRE_DE_LA_BASE_DE_DATOS || 'lin',
-        port: parseInt(process.env.PUERTO_DB) || 4000,
+        host: process.env.DB_HOST || 'gateway01.us-east-1.prod.aws.tidbcloud.com', 
+        user: process.env.DB_USER || '4MKf1YJWuT8pqd2.root',
+        password: process.env.DB_PASSWORD || 'GDr6T7Rl46kwiIXj',
+        database: process.env.DB_NAME || 'lin',
+        port: parseInt(process.env.DB_PORT) || 4000,
         ssl: { rejectUnauthorized: false }, 
         waitForConnections: true,
         connectionLimit: 10
