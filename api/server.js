@@ -484,4 +484,3 @@ app.post('/api/login', (req, res) => {
 
 // Exportar la aplicación para Vercel
 module.exports = app;
-/**/ 
