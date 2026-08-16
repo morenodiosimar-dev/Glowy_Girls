@@ -1,19 +1,17 @@
 {
   "version": 2,
-  "builds": [
+  "rewrites": [
     {
-      "src": "api/server.js",
-      "use": "@vercel/node"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
-      "dest": "/$1"
+      "source": "/api/(.*)",
+      "destination": "/api/server.js"
     },
     {
-      "src": "/(.*)",
-      "dest": "/api/server.js"
+      "source": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
+      "destination": "/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/server.js"
     }
   ]
 }
