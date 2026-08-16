@@ -5,11 +5,22 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const cors = require('cors');
 
+
 // Middleware para leer JSON en el body
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
 
 let db;
 
+// Bloquear archivos sensibles
+app.use((req, res, next) => {
+    const blocked = ['server.js', 'package.json', 'package-lock.json'];
+    if (blocked.includes(path.basename(req.path))) {
+        return res.status(404).json({ error: 'Not found' });
+    }
+    next();
+});
 
 try {
     const dbConfig = {
