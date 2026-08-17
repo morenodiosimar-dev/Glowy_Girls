@@ -69,10 +69,13 @@ db.on('error', (err) => {
 // ==========================================
 // 3. RUTA RAÍZ
 // ==========================================
-app.get('/bienvenido', (req, res) => {
+app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, './bienvenido.html'));
 });
 
+app.listen(PORT, () => {
+    console.log(`Servidor corriendo en puerto ${PORT}`);
+});
 // ==========================================
 // 4. API ENDPOINTS: DASHBOARD
 // ==========================================
