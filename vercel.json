@@ -1,18 +1,18 @@
 {
   "version": 2,
   "functions": {
-    "api/server.js": {
+    "server.js": {
       "maxDuration": 10
     }
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/server.js"
+      "source": "/(.*)",
+      "destination": "/server.js"
     },
     {
       "source": "/(.*)",
-      "destination": "/api/server.js"
+      "destination": "/server.js"
     }
   ]
 }
