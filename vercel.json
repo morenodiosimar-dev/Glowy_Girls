@@ -6,10 +6,6 @@
       "destination": "/api/server.js"
     },
     {
-      "source": "/(.*\\.(css|js|ico|jpg|jpeg|png|gif|svg|mp4|webp))",
-      "destination": "/$1"
-    },
-    {
       "source": "/(.*)",
       "destination": "/api/server.js"
     }
