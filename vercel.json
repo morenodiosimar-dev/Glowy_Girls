@@ -7,11 +7,7 @@
   },
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/server.js"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!.*\\.(css|js|jpg|png|svg|ico|json)).*)",
       "destination": "/server.js"
     }
   ]
