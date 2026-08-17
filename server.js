@@ -69,7 +69,7 @@ db.on('error', (err) => {
 // ==========================================
 // 3. RUTA RAÍZ
 // ==========================================
-app.get('/', (req, res) => {
+app.get('/bienvenido', (req, res) => {
     res.sendFile(path.join(__dirname, './bienvenido.html'));
 });
 
