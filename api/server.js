@@ -12,8 +12,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Servir archivos estáticos (CSS, JS, imágenes) desde la raíz del proyecto
-app.use(express.static(path.join(__dirname, '../')));
+
 
 // Bloquear archivos sensibles para que no se descarguen desde el navegador
 app.use((req, res, next) => {
@@ -24,6 +23,8 @@ app.use((req, res, next) => {
     next();
 });
 
+// Servir archivos estáticos (CSS, JS, imágenes) desde la raíz del proyecto
+app.use(express.static(path.join(__dirname, './')));
 // ==========================================
 // 2. CONFIGURACIÓN DE LA BASE DE DATOS
 // ==========================================
@@ -481,6 +482,10 @@ app.post('/api/login', (req, res) => {
         res.status(401).json({ exito: false, error: "Usuario o contraseña incorrectos" });
     }
 });
+/*
+app.listen(PORT, () => {
+    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+});*/
 
 // Exportar la aplicación para Vercel
 module.exports = app;
