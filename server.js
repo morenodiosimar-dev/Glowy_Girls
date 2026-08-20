@@ -24,8 +24,7 @@ app.use((req, res, next) => {
 });
 
 // Servir archivos estáticos (CSS, JS, imágenes) desde la raíz del proyecto
-app.use(express.static(path.join(__dirname, './')));
-// ==========================================
+app.use(express.static(path.join(process.cwd(), './')));// ==========================================
 // 2. CONFIGURACIÓN DE LA BASE DE DATOS
 // ==========================================
 let db;

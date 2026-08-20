@@ -1,22 +1,15 @@
 {
   "version": 2,
-  "functions": {
-    "server.js": {
-      "maxDuration": 10
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node"
     }
-  },
-  "rewrites": [
+  ],
+  "routes": [
     {
-      "source": "/img/(.*)",
-      "destination": "/img/$1"
-    },
-    {
-      "source": "/(.*)\\.(css|js|jpg|png|mp4|ico)",
-      "destination": "/$1.$2"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/server.js"
+      "src": "/(.*)",
+      "dest": "server.js"
     }
   ]
 }
