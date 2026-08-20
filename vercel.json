@@ -7,6 +7,14 @@
   },
   "rewrites": [
     {
+      "source": "/img/(.*)",
+      "destination": "/img/$1"
+    },
+    {
+      "source": "/(.*)\\.(css|js|jpg|png|mp4|ico)",
+      "destination": "/$1.$2"
+    },
+    {
       "source": "/(.*)",
       "destination": "/server.js"
     }
