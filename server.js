@@ -1,41 +1,37 @@
 const express = require('express');
 const path = require('path');
-const mysql = require('mysql2'); 
+const mysql = require('mysql2');
+const cors = require('cors');
+require('dotenv').config();
+
 const app = express();
 const PORT = process.env.PORT || 3000;
-const cors = require('cors');
 
-// ==========================================
-// 1. CONFIGURACIÓN DE MIDDLEWARES (PRIMERO)
-// ==========================================
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-
-
-// Bloquear archivos sensibles para que no se descarguen desde el navegador
 app.use((req, res, next) => {
-    const blocked = ['server.js', 'package.json', 'package-lock.json'];
+    const blocked = ['server.js', 'package.json', 'package-lock.json', '.env'];
     if (blocked.includes(path.basename(req.path))) {
         return res.status(404).json({ error: 'Not found' });
     }
     next();
 });
 
-// Servir archivos estáticos (CSS, JS, imágenes) desde la raíz del proyecto
-app.use(express.static('public'));// 2. CONFIGURACIÓN DE LA BASE DE DATOS
-// ==========================================
+const publicPath = path.join(__dirname, 'public');
+app.use(express.static(publicPath));
+
 let db;
 
 try {
     const dbConfig = {
-        host: process.env.DB_HOST || 'gateway01.us-east-1.prod.aws.tidbcloud.com', 
+        host: process.env.DB_HOST || 'gateway01.us-east-1.prod.aws.tidbcloud.com',
         user: process.env.DB_USER || '4MKf1YJWuT8pqd2.root',
         password: process.env.DB_PASSWORD || 'GDr6T7Rl46kwiIXj',
         database: process.env.DB_NAME || 'lin',
         port: parseInt(process.env.DB_PORT) || 4000,
-        ssl: { rejectUnauthorized: false }, 
+        ssl: { rejectUnauthorized: false },
         waitForConnections: true,
         connectionLimit: 10
     };
@@ -50,7 +46,6 @@ try {
 db.getConnection((err, connection) => {
     if (err) {
         console.error('❌ Error al conectar a MySQL:', err.message);
-        console.error('Detalles:', err);
     } else {
         console.log('✅ Conectado a MySQL (Pool activo)');
         connection.release();
@@ -64,19 +59,18 @@ db.on('error', (err) => {
     }
 });
 
-// ==========================================
-// 3. RUTA RAÍZ
-// ==========================================
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, './bienvenido.html'));
-});
+const sendHtml = (filename) => (req, res) => {
+    res.sendFile(path.join(publicPath, filename));
+};
 
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo en puerto ${PORT}`);
-});
-// ==========================================
-// 4. API ENDPOINTS: DASHBOARD
-// ==========================================
+app.get('/', sendHtml('bienvenido.html'));
+app.get('/bienvenido.html', sendHtml('bienvenido.html'));
+app.get('/catalogo.html', sendHtml('catalogo.html'));
+app.get('/cuenta.html', sendHtml('cuenta.html'));
+app.get('/horarios.html', sendHtml('horarios.html'));
+app.get('/clientes.html', sendHtml('clientes.html'));
+app.get('/pagos.html', sendHtml('pagos.html'));
+
 app.get('/api/dashboard', (req, res) => {
     const queryStats = `
         SELECT 
@@ -206,11 +200,8 @@ app.get('/api/dashboard', (req, res) => {
     });
 });
 
-// ==========================================
-// API ENDPOINTS: SERVICIOS (CRUD Completo)
-// ==========================================
 app.get('/api/servicios', (req, res) => {
-    const categoria = req.query.categoria; 
+    const categoria = req.query.categoria;
     let consulta = 'SELECT * FROM servicios';
     let parametros = [];
 
@@ -270,9 +261,6 @@ app.delete('/api/servicios/:id', (req, res) => {
     });
 });
 
-// ==========================================
-// API ENDPOINTS: HORARIOS
-// ==========================================
 app.get('/api/horarios', (req, res) => {
     const consulta = `
         SELECT id, fecha, DATE_FORMAT(fecha, '%d/%m/%Y') AS fecha_formateada, hora, disponible 
@@ -314,9 +302,6 @@ app.delete('/api/horarios/:id', (req, res) => {
     });
 });
 
-// ==========================================
-// API ENDPOINTS: CLIENTES
-// ==========================================
 app.get('/api/clientes', (req, res) => {
     const consulta = `
         SELECT c.*, s.nombre AS nombre_servicio, h.fecha AS fecha_cita, h.hora AS hora 
@@ -361,9 +346,6 @@ app.delete('/api/clientes/:id', (req, res) => {
     });
 });
 
-// ==========================================
-// API ENDPOINTS: PAGOS / FINANZAS
-// ==========================================
 app.get('/api/pagos', (req, res) => {
     const consulta = `
         SELECT c.id, c.nombre, c.monto_total, c.monto_pagado, c.estado_pago, 
@@ -415,9 +397,6 @@ app.put('/api/pagos/:id', (req, res) => {
     });
 });
 
-// ==========================================
-// API ENDPOINT: REGISTRAR CITA / CLIENTE NUEVO
-// ==========================================
 app.post('/api/citas/agendar', (req, res) => {
     const { nombre, telefono, servicio_id, fecha, hora } = req.body;
 
@@ -468,9 +447,6 @@ app.post('/api/citas/agendar', (req, res) => {
     });
 });
 
-// ==========================================
-// ENDPOINT: VALIDAR INICIO DE SESIÓN
-// ==========================================
 app.post('/api/login', (req, res) => {
     const { usuario, password } = req.body;
 
@@ -490,10 +466,11 @@ app.use((err, req, res, next) => {
         return res.status(500).json({ error: 'Error interno del servidor.' });
     }
 });
-/*
-app.listen(PORT, () => {
-    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-});*/
 
-// Exportar la aplicación para Vercel
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+    });
+}
+
 module.exports = app;
