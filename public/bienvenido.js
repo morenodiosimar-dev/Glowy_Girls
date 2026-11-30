@@ -77,6 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (radio.value.includes(nombreServicio)) {
                         radio.checked = true;
                         document.getElementById("btn-continuar-2").removeAttribute("disabled");
+                        actualizarResumenCita();
                     }
                 });
             });
@@ -90,6 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
         radiosServicio.forEach(radio => {
             radio.addEventListener("change", () => {
                 if (btnContinuar2) btnContinuar2.removeAttribute("disabled");
+                actualizarResumenCita();
             });
         });
     }
@@ -223,6 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
             indicador3.classList.add("activo");
             etiquetaP2.classList.remove("activo");
             etiquetaP3.classList.add("activo");
+            actualizarResumenCita();
         });
     }
 
@@ -234,7 +237,8 @@ document.addEventListener("DOMContentLoaded", () => {
         etiquetaP3.classList.remove("activo");
         etiquetaP2.classList.add("activo");
     });
-// --- CARGAR FECHAS Y HORAS DISPONIBLES DESDE LA BD EN EL PASO 3 ---
+
+    // --- CARGAR FECHAS Y HORAS DISPONIBLES DESDE LA BD EN EL PASO 3 ---
     let fechaElegida = null;
     let horaElegida = null;
     const contenedorFechas = document.getElementById("contenedor-fechas");
@@ -297,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-function formatearHoraAMPM(horaStr) {
+    function formatearHoraAMPM(horaStr) {
         if (!horaStr) return "";
         const partes = horaStr.substring(0, 5).split(':');
         let h = parseInt(partes[0]);
@@ -307,6 +311,24 @@ function formatearHoraAMPM(horaStr) {
         h = h ? h : 12;
         const hStr = h < 10 ? '0' + h : h;
         return `${hStr}:${m} ${ampm}`;
+    }
+
+    function actualizarResumenCita() {
+        const servicioSeleccionado = document.querySelector('input[name="servicio"]:checked');
+        if (document.getElementById("resumen-cliente")) {
+            document.getElementById("resumen-cliente").innerHTML = `👤 <strong>${inputNombre ? inputNombre.value : ''}</strong> · 📞 ${inputTelefono ? inputTelefono.value : ''}`;
+        }
+        if (document.getElementById("resumen-servicio")) {
+            document.getElementById("resumen-servicio").innerHTML = `💅 ${servicioSeleccionado ? servicioSeleccionado.value : 'Servicio general'}`;
+        }
+        if (fechaElegida && horaElegida) {
+            const horaLegibleAMPM = formatearHoraAMPM(horaElegida + ":00");
+            if (document.getElementById("resumen-fechahora")) {
+                document.getElementById("resumen-fechahora").innerHTML = `📅 ${fechaElegida} a las ${horaLegibleAMPM}`;
+            }
+            if (resumenCita) resumenCita.classList.remove("oculto");
+            if (btnConfirmarCita) btnConfirmarCita.removeAttribute("disabled");
+        }
     }
 
     function mostrarHorasDeFecha(fechaSeleccionada) {
@@ -334,28 +356,16 @@ function formatearHoraAMPM(horaStr) {
                 btnHora.classList.add("seleccionado");
                 horaElegida = horaFormateada24; // Mantiene el valor para enviar al servidor
 
-                const servicioSeleccionado = document.querySelector('input[name="servicio"]:checked');
-                if (document.getElementById("resumen-cliente")) {
-                    document.getElementById("resumen-cliente").innerHTML = `👤 <strong>${inputNombre.value}</strong> · 📞 ${inputTelefono.value}`;
-                }
-                if (document.getElementById("resumen-servicio")) {
-                    document.getElementById("resumen-servicio").innerHTML = `💅 ${servicioSeleccionado ? servicioSeleccionado.value : 'Servicio general'}`;
-                }
-                if (document.getElementById("resumen-fechahora")) {
-                    document.getElementById("resumen-fechahora").innerHTML = `📅 ${fechaElegida} a las ${horaLegibleAMPM}`;
-                }
-
-                if (resumenCita) resumenCita.classList.remove("oculto");
-                if (fechaElegida && horaElegida && btnConfirmarCita) {
-                    btnConfirmarCita.removeAttribute("disabled");
-                }
+                actualizarResumenCita();
             });
 
             contenedorHoras.appendChild(btnHora);
         });
     }
+
     // Llamar a la función cuando el usuario llega al Paso 2 o al cargar la página
     cargarHorariosDisponibles();
+
     // --- 4. GUARDAR EN LA DB AL CONFIRMAR CITA ---
     const panelExito = document.getElementById("panel-exito");
     

@@ -9,12 +9,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     let listaClientesGlobal = [];
     let filtroActual = "todos";
     let idClienteAEliminar = null;
+
     // --- VALIDACIONES EN TIEMPO REAL ---
     const inputTelefono = document.getElementById("reg-telefono");
     const errorTelefono = document.getElementById("error-telefono");
     const inputCedula = document.getElementById("reg-cedula");
     const errorCedula = document.getElementById("error-cedula");
-   const inputTotal = document.getElementById("reg-total");
+    const inputTotal = document.getElementById("reg-total");
     const errorTotal = document.getElementById("error-total");
     const inputPagado = document.getElementById("reg-pagado");
     const errorPagado = document.getElementById("error-pagado");
@@ -22,10 +23,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const errorNombre = document.getElementById("error-nombre");
     const btnGuardar = document.getElementById("btn-guardar");
 
-    // Validar telefono: Solo números enteros (minutos)
+    // Validar telefono: Solo números
     inputTelefono.addEventListener("input", (e) => {
         let valorOriginal = e.target.value;
-        // Remover estrictamente cualquier letra o símbolo que no sea número
         let valorLimpio = valorOriginal.replace(/[^0-9]/g, '');
 
         if (valorOriginal !== valorLimpio) {
@@ -42,10 +42,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         e.target.value = valorLimpio;
     });
-    // Validar cedula: Solo números enteros (minutos)
+
+    // Validar cedula: Solo números
     inputCedula.addEventListener("input", (e) => {
         let valorOriginal = e.target.value;
-        // Remover estrictamente cualquier letra o símbolo que no sea número
         let valorLimpio = valorOriginal.replace(/[^0-9]/g, '');
 
         if (valorOriginal !== valorLimpio) {
@@ -66,10 +66,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Validar Total a pagar: Solo números y punto decimal
     inputTotal.addEventListener("input", (e) => {
         let valorOriginal = e.target.value;
-        // Remover cualquier letra o caracteres no permitidos
         let valorLimpio = valorOriginal.replace(/[^0-9.]/g, '');
         
-        // Evitar múltiples puntos decimales
         const partes = valorLimpio.split('.');
         if (partes.length > 2) {
             valorLimpio = partes[0] + '.' + partes.slice(1).join('');
@@ -93,10 +91,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Validar Monto pagado: Solo números y punto decimal
     inputPagado.addEventListener("input", (e) => {
         let valorOriginal = e.target.value;
-        // Remover cualquier letra o caracteres no permitidos
         let valorLimpio = valorOriginal.replace(/[^0-9.]/g, '');
         
-        // Evitar múltiples puntos decimales
         const partes = valorLimpio.split('.');
         if (partes.length > 2) {
             valorLimpio = partes[0] + '.' + partes.slice(1).join('');
@@ -104,7 +100,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (valorOriginal !== valorLimpio) {
             errorPagado.textContent = "⚠️ No se permiten letras en el monto pagado.";
-            errorTotal.style.display = "block";
+            errorPagado.style.display = "block";
             inputPagado.style.borderColor = "#e53e3e";
         } else if (valorLimpio === "") {
             errorPagado.textContent = "⚠️ Este campo es obligatorio.";
@@ -117,10 +113,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.target.value = valorLimpio;
     });
 
-    //Validar Nombre: Solo letras y espacios
+    // Validar Nombre: Solo letras y espacios
     inputNombre.addEventListener("input", (e) => {
         let valorOriginal = e.target.value;
-        // Permitir solo letras (incluyendo acentos y ñ) y espacios. Eliminar números, puntos y otros símbolos.
         let valorLimpio = valorOriginal.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '');
 
         if (valorOriginal !== valorLimpio) {
@@ -149,7 +144,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // 2. Cargar selects de Servicios y Horarios para el formulario
+    // 2. Cargar selects de Servicios y Horarios (Una sola vez al iniciar)
     async function cargarDatosFormulario() {
         try {
             const resServicios = await fetch('/api/servicios');
@@ -167,19 +162,29 @@ document.addEventListener("DOMContentLoaded", async () => {
             
             horarios.forEach(h => {
                 const rawFecha = h.fecha || h.fecha_ || h.dia || "";
-                
-                // Formatear la fecha para que se vea limpia (Ej: 2026/08/01)
                 let fechaFormateada = "Fecha";
                 if (rawFecha) {
-                    const soloFecha = rawFecha.split('T')[0]; // Extrae solo la parte "2026-08-01"
-                    fechaFormateada = soloFecha.replace(/-/g, '/'); // Cambia los guiones por barras
+                    const soloFecha = rawFecha.split('T')[0];
+                    fechaFormateada = soloFecha.replace(/-/g, '/');
                 }
-
                 selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${h.hora}</option>`;
             });
         } catch (e) {
             console.error("Error al cargar opciones del formulario:", e);
         }
+    }
+
+    // Función auxiliar para formatear la hora en formato AM/PM
+    function formatearHoraAMPM(horaStr) {
+        if (!horaStr) return "";
+        const partes = horaStr.substring(0, 5).split(':');
+        let h = parseInt(partes[0]);
+        const m = partes[1];
+        const ampm = h >= 12 ? 'p. m.' : 'a. m.';
+        h = h % 12;
+        h = h ? h : 12;
+        const hStr = h < 10 ? '0' + h : h;
+        return `${hStr}:${m} ${ampm}`;
     }
 
     // 3. Renderizar las tarjetas de clientes
@@ -225,7 +230,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                         <h3 class="cliente-nombre">${c.nombre}</h3>
                         <p class="cliente-detalles">📞 ${c.telefono || 'N/A'} · 🪪 ${c.cedula || 'N/A'}</p>
                         <p class="cliente-detalles">${tipoTexto} · 💅 ${c.nombre_servicio || 'Servicio General'}</p>
-<p class="cliente-detalles">📅 ${fechaFormateada} ${c.hora ? '· ⏰ ' + formatearHoraAMPM(c.hora) : ''}</p>                        ${notaHtml}
+                        <p class="cliente-detalles">📅 ${fechaFormateada} ${c.hora ? '· ⏰ ' + formatearHoraAMPM(c.hora) : ''}</p>
+                        ${notaHtml}
                     </div>
                 </div>
 
@@ -241,7 +247,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </div>
             `;
             
-            // Asignar evento de eliminación directamente al botón generado
             const btnEliminar = tarjeta.querySelector('.btn-eliminar-cliente');
             btnEliminar.addEventListener("click", () => {
                 abrirModalEliminar(c.id);
@@ -255,7 +260,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (filtroActual === "todos") {
             renderizarClientes(listaClientesGlobal);
         } else if (filtroActual === "Con cita") {
-            // Filtra tanto los que digan "Con cita" como los antiguos "Cita Previa"
             const filtrados = listaClientesGlobal.filter(c => 
                 c.tipo_cita === "Con cita" || c.tipo_cita === "Cita Previa"
             );
@@ -277,17 +281,25 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     btnMostrarForm.addEventListener("click", () => {
         formContainer.classList.toggle("oculto");
-        if (!formContainer.classList.contains("oculto")) {
-            cargarDatosFormulario();
-        }
     });
 
     btnCancelarForm.addEventListener("click", () => {
         formContainer.classList.add("oculto");
     });
 
+    // Envío del formulario protegido contra doble clic
     formNuevoCliente.addEventListener("submit", async (e) => {
         e.preventDefault();
+        
+        const btnSubmit = formNuevoCliente.querySelector('button[type="submit"]');
+if (btnSubmit.disabled) return;
+btnSubmit.disabled = true;
+
+try {
+    // Tu petición fetch aquí...
+} finally {
+    btnSubmit.disabled = false;
+}
 
         const total = parseFloat(document.getElementById("reg-total").value) || 0;
         const pagado = parseFloat(document.getElementById("reg-pagado").value) || 0;
@@ -325,6 +337,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         } catch (err) {
             console.error("Error en la petición:", err);
+        } finally {
+            btnSubmit.disabled = false;
         }
     });
 
@@ -357,7 +371,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             modalEliminar.classList.add("oculto");
             idClienteAEliminar = null;
-            cargarClientes(); // Recarga la lista actualizada
+            cargarClientes();
         } catch (error) {
             console.error("Error al eliminar:", error);
             alert("No se pudo eliminar el cliente de la base de datos.");
@@ -382,17 +396,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    // Carga inicial
+    // Carga inicial al cargar la página
     cargarClientes();
-    function formatearHoraAMPM(horaStr) {
-        if (!horaStr) return "";
-        const partes = horaStr.substring(0, 5).split(':');
-        let h = parseInt(partes[0]);
-        const m = partes[1];
-        const ampm = h >= 12 ? 'p. m.' : 'a. m.';
-        h = h % 12;
-        h = h ? h : 12;
-        const hStr = h < 10 ? '0' + h : h;
-        return `${hStr}:${m} ${ampm}`;
-    }
+    cargarDatosFormulario();
 });

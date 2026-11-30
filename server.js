@@ -25,13 +25,16 @@ app.use(express.static(publicPath));
 let db;
 
 try {
+    const dbHost = process.env.DB_HOST || 'gateway01.us-east-1.prod.aws.tidbcloud.com';
+    const isLocalhost = dbHost === 'localhost' || dbHost === '127.0.0.1';
+
     const dbConfig = {
-        host: process.env.DB_HOST || 'gateway01.us-east-1.prod.aws.tidbcloud.com',
+        host: dbHost,
         user: process.env.DB_USER || '4MKf1YJWuT8pqd2.root',
-        password: process.env.DB_PASSWORD || 'GDr6T7Rl46kwiIXj',
+        password: process.env.DB_PASSWORD ?? 'GDr6T7Rl46kwiIXj',
         database: process.env.DB_NAME || 'lin',
         port: parseInt(process.env.DB_PORT) || 4000,
-        ssl: { rejectUnauthorized: false },
+        ...(isLocalhost ? {} : { ssl: { rejectUnauthorized: false } }),
         waitForConnections: true,
         connectionLimit: 10
     };
@@ -84,28 +87,29 @@ app.get('/api/dashboard', (req, res) => {
 
     const queryCitasPendientes = `
         SELECT COUNT(*) AS citasPendientes 
-        FROM clientes c
-        LEFT JOIN horarios h ON c.horario_id = h.id
-        WHERE c.estado_pago = 'Pendiente'
+        FROM clientes
+        WHERE estado_pago = 'Pendiente'
     `;
 
     const queryClientesRecientes = `
-        SELECT c.nombre, s.nombre AS servicio, c.monto_total, c.estado_pago, h.fecha, h.hora 
+        SELECT c.id, c.nombre, MAX(s.nombre) AS servicio, c.monto_total, c.estado_pago, MAX(h.fecha) AS fecha, MAX(h.hora) AS hora 
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
         WHERE TIMESTAMP(h.fecha, h.hora) < NOW()
-        ORDER BY h.fecha DESC, h.hora DESC, c.id DESC
+        GROUP BY c.id, c.nombre, c.monto_total, c.estado_pago
+        ORDER BY fecha DESC, hora DESC, c.id DESC
         LIMIT 4
     `;
 
     const queryProximasCitas = `
-        SELECT c.nombre, s.nombre AS servicio, h.fecha, h.hora, c.estado_pago
+        SELECT c.id, c.nombre, MAX(s.nombre) AS servicio, MAX(h.fecha) AS fecha, MAX(h.hora) AS hora, c.estado_pago
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
         WHERE TIMESTAMP(h.fecha, h.hora) >= NOW()
-        ORDER BY h.fecha ASC, h.hora ASC
+        GROUP BY c.id, c.nombre, c.estado_pago
+        ORDER BY fecha ASC, hora ASC
         LIMIT 3
     `;
 
@@ -304,10 +308,25 @@ app.delete('/api/horarios/:id', (req, res) => {
 
 app.get('/api/clientes', (req, res) => {
     const consulta = `
-        SELECT c.*, s.nombre AS nombre_servicio, h.fecha AS fecha_cita, h.hora AS hora 
+        SELECT 
+            c.id,
+            MAX(c.nombre) AS nombre,
+            MAX(c.telefono) AS telefono,
+            MAX(c.cedula) AS cedula,
+            MAX(c.tipo_cita) AS tipo_cita,
+            MAX(c.servicio_id) AS servicio_id,
+            MAX(c.horario_id) AS horario_id,
+            MAX(c.monto_total) AS monto_total,
+            MAX(c.monto_pagado) AS monto_pagado,
+            MAX(c.estado_pago) AS estado_pago,
+            MAX(c.nota) AS nota,
+            MAX(s.nombre) AS nombre_servicio, 
+            MAX(h.fecha) AS fecha_cita, 
+            MAX(h.hora) AS hora 
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
+        GROUP BY c.id
         ORDER BY c.id DESC
     `;
     db.query(consulta, (error, resultados) => {
@@ -348,12 +367,18 @@ app.delete('/api/clientes/:id', (req, res) => {
 
 app.get('/api/pagos', (req, res) => {
     const consulta = `
-        SELECT c.id, c.nombre, c.monto_total, c.monto_pagado, c.estado_pago, 
-               s.nombre AS nombre_servicio, 
-               DATE_FORMAT(h.fecha, '%d/%m/%Y') AS fecha_formateada
+        SELECT 
+            c.id, 
+            MAX(c.nombre) AS nombre, 
+            MAX(c.monto_total) AS monto_total, 
+            MAX(c.monto_pagado) AS monto_pagado, 
+            MAX(c.estado_pago) AS estado_pago, 
+            MAX(s.nombre) AS nombre_servicio, 
+            DATE_FORMAT(MAX(h.fecha), '%d/%m/%Y') AS fecha_formateada
         FROM clientes c
         LEFT JOIN servicios s ON c.servicio_id = s.id
         LEFT JOIN horarios h ON c.horario_id = h.id
+        GROUP BY c.id
         ORDER BY c.id DESC
     `;
     db.query(consulta, (error, resultados) => {
@@ -399,51 +424,54 @@ app.put('/api/pagos/:id', (req, res) => {
 
 app.post('/api/citas/agendar', (req, res) => {
     const { nombre, telefono, servicio_id, fecha, hora } = req.body;
-
+    
     const horaCorta = hora ? hora.substring(0, 5) : "";
     const fechaLimpia = fecha ? fecha.split('T')[0] : "";
 
-    const queryHorario = 'SELECT id, disponible FROM horarios WHERE DATE(fecha) = ? AND TIME_FORMAT(hora, "%H:%i") = ?';
+    const queryHorario = 'SELECT id, disponible FROM horarios WHERE DATE(fecha) = ? AND TIME_FORMAT(hora, "%H:%i") = ? AND disponible = 1 LIMIT 1';
+    
     db.query(queryHorario, [fechaLimpia, horaCorta], (err, resultadosHorario) => {
         if (err) {
             console.error("Error al buscar horario:", err);
-            return res.status(500).json({ error: "Error en el servidor" });
+            return res.status(500).json({ error: "Error al consultar horarios disponibles" });
         }
 
-        const registrarClienteConHorario = (hId) => {
+        if (resultadosHorario.length === 0) {
+            return res.status(400).json({ error: "Lo sentimos, este horario ya no está disponible." });
+        }
+
+        const horarioId = resultadosHorario[0].id;
+
+        const queryVerificar = `SELECT id FROM clientes WHERE telefono = ? AND horario_id = ?`;
+        db.query(queryVerificar, [telefono, horarioId], (errVer, results) => {
+            if (errVer) {
+                console.error("Error al verificar cita duplicada:", errVer);
+                return res.status(500).json({ error: "Error al verificar la cita" });
+            }
+
+            if (results.length > 0) {
+                return res.status(400).json({ error: "Este cliente ya tiene una cita registrada para este horario." });
+            }
+
             const queryCliente = `
                 INSERT INTO clientes (nombre, telefono, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago) 
-                VALUES (?, ?, 'Con cita', ?, ?, (SELECT precio FROM servicios WHERE id = ?), 0.00, 'Pendiente')
+                VALUES (?, ?, 'Con cita', ?, ?, (SELECT precio FROM servicios WHERE id = ? LIMIT 1), 0.00, 'Pendiente')
             `;
-            db.query(queryCliente, [nombre, telefono, servicio_id, hId, servicio_id], (errCli, resultadoCli) => {
+            db.query(queryCliente, [nombre, telefono, servicio_id, horarioId, servicio_id], (errCli, resultadoCli) => {
                 if (errCli) {
                     console.error("Error al registrar cliente:", errCli);
                     return res.status(500).json({ error: "Error al guardar el cliente" });
                 }
 
                 const actualizarHorario = 'UPDATE horarios SET disponible = 0 WHERE id = ?';
-                db.query(actualizarHorario, [hId], (errUp) => {
+                db.query(actualizarHorario, [horarioId], (errUp) => {
                     if (errUp) {
                         console.error("Error al actualizar disponibilidad de horario:", errUp);
                     }
                     res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
                 });
             });
-        };
-
-        if (resultadosHorario.length > 0) {
-            const horarioId = resultadosHorario[0].id;
-            registrarClienteConHorario(horarioId);
-        } else {
-            const insertarHorario = 'INSERT INTO horarios (fecha, hora, disponible) VALUES (?, ?, 0)';
-            db.query(insertarHorario, [fechaLimpia, horaCorta], (errIns, resIns) => {
-                if (errIns) {
-                    console.error("Error al crear horario:", errIns);
-                    return res.status(500).json({ error: "Error al registrar la fecha y hora" });
-                }
-                registrarClienteConHorario(resIns.insertId);
-            });
-        }
+        });
     });
 });
 
