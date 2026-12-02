@@ -156,19 +156,27 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
 
             const resHorarios = await fetch('/api/horarios');
-            const horarios = await resHorarios.json();
-            const selectHorario = document.getElementById("reg-horario");
-            selectHorario.innerHTML = '<option value="">Seleccionar horario</option>';
-            
-            horarios.forEach(h => {
-                const rawFecha = h.fecha || h.fecha_ || h.dia || "";
-                let fechaFormateada = "Fecha";
-                if (rawFecha) {
-                    const soloFecha = rawFecha.split('T')[0];
-                    fechaFormateada = soloFecha.replace(/-/g, '/');
-                }
-                selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${h.hora}</option>`;
-            });
+const horarios = await resHorarios.json();
+const selectHorario = document.getElementById("reg-horario");
+selectHorario.innerHTML = '<option value="">Seleccionar horario</option>';
+
+const ahora = new Date();
+const hoyLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+
+horarios
+    .filter(h => {
+        const rawFecha = h.fecha || h.fecha_ || h.dia || "";
+        const soloFecha = String(rawFecha).split('T')[0];
+        const estaDisponible = h.disponible === 1 || h.disponible === true || h.disponible === undefined;
+        return soloFecha && soloFecha >= hoyLocal && estaDisponible;
+    })
+    .forEach(h => {
+        const rawFecha = h.fecha || h.fecha_ || h.dia || "";
+        const soloFecha = String(rawFecha).split('T')[0];
+        const fechaFormateada = soloFecha.replace(/-/g, '/');
+        const horaFormateada = formatearHoraAMPM(h.hora);
+        selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${horaFormateada}</option>`;
+    });
         } catch (e) {
             console.error("Error al cargar opciones del formulario:", e);
         }
@@ -288,59 +296,54 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // Envío del formulario protegido contra doble clic
-    formNuevoCliente.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        
-        const btnSubmit = formNuevoCliente.querySelector('button[type="submit"]');
-if (btnSubmit.disabled) return;
-btnSubmit.disabled = true;
+formNuevoCliente.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-try {
-    // Tu petición fetch aquí...
-} finally {
-    btnSubmit.disabled = false;
-}
+    const btnSubmit = formNuevoCliente.querySelector('button[type="submit"]');
+    if (btnSubmit.disabled) return;
 
-        const total = parseFloat(document.getElementById("reg-total").value) || 0;
-        const pagado = parseFloat(document.getElementById("reg-pagado").value) || 0;
-        
-        let estado = "Pendiente";
-        if (pagado >= total && total > 0) estado = "Pagado";
-        else if (pagado > 0) estado = "Parcial";
+    const total = parseFloat(document.getElementById("reg-total").value) || 0;
+    const pagado = parseFloat(document.getElementById("reg-pagado").value) || 0;
 
-        const nuevoCliente = {
-            nombre: document.getElementById("reg-nombre").value,
-            telefono: document.getElementById("reg-telefono").value,
-            cedula: document.getElementById("reg-cedula").value,
-            tipo_cita: document.getElementById("reg-tipo").value,
-            servicio_id: document.getElementById("reg-servicio").value,
-            horario_id: document.getElementById("reg-horario").value,
-            monto_total: total,
-            monto_pagado: pagado,
-            estado_pago: estado,
-            nota: document.getElementById("reg-nota").value
-        };
+    let estado = "Pendiente";
+    if (pagado >= total && total > 0) estado = "Pagado";
+    else if (pagado > 0) estado = "Parcial";
 
-        try {
-            const res = await fetch('/api/clientes', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(nuevoCliente)
-            });
+    const nuevoCliente = {
+        nombre: document.getElementById("reg-nombre").value,
+        telefono: document.getElementById("reg-telefono").value,
+        cedula: document.getElementById("reg-cedula").value,
+        tipo_cita: document.getElementById("reg-tipo").value,
+        servicio_id: document.getElementById("reg-servicio").value,
+        horario_id: document.getElementById("reg-horario").value,
+        monto_total: total,
+        monto_pagado: pagado,
+        estado_pago: estado,
+        nota: document.getElementById("reg-nota").value
+    };
 
-            if (res.ok) {
-                formNuevoCliente.reset();
-                formContainer.classList.add("oculto");
-                cargarClientes();
-            } else {
-                alert("Error al guardar el cliente.");
-            }
-        } catch (err) {
-            console.error("Error en la petición:", err);
-        } finally {
-            btnSubmit.disabled = false;
+    try {
+        btnSubmit.disabled = true;
+        const res = await fetch('/api/clientes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(nuevoCliente)
+        });
+
+        if (res.ok) {
+            formNuevoCliente.reset();
+            formContainer.classList.add("oculto");
+            await cargarClientes();
+            await cargarDatosFormulario(); // Refresca horarios disponibles tras asignar uno
+        } else {
+            alert("Error al guardar el cliente.");
         }
-    });
+    } catch (err) {
+        console.error("Error en la petición:", err);
+    } finally {
+        btnSubmit.disabled = false;
+    }
+});
 
     // --- LÓGICA DEL MODAL DE ELIMINACIÓN ---
     const modalEliminar = document.getElementById("modal-eliminar");

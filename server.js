@@ -339,21 +339,64 @@ app.get('/api/clientes', (req, res) => {
 });
 
 app.post('/api/clientes', (req, res) => {
-    const { nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota } = req.body;
+    const {
+        nombre,
+        telefono,
+        cedula,
+        tipo_cita,
+        servicio_id,
+        horario_id,
+        monto_total,
+        monto_pagado,
+        estado_pago,
+        nota
+    } = req.body;
+
+    const servicioIdLimpio = servicio_id ? Number(servicio_id) : null;
+    const horarioIdLimpio = horario_id ? Number(horario_id) : null;
+
     const consulta = `
         INSERT INTO clientes (nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota) 
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
-    
-    db.query(consulta, [nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago, nota], (error, resultado) => {
-        if (error) {
-            console.error("Error al registrar cliente:", error);
-            return res.status(500).json({ error: "Error al registrar el cliente" });
-        }
-        res.json({ mensaje: "Cliente registrado con éxito", id: resultado.insertId });
-    });
-});
 
+    db.query(
+        consulta,
+        [
+            nombre,
+            telefono,
+            cedula,
+            tipo_cita,
+            servicioIdLimpio,
+            horarioIdLimpio,
+            monto_total,
+            monto_pagado,
+            estado_pago,
+            nota || null
+        ],
+        (error, resultado) => {
+            if (error) {
+                console.error("Error al registrar cliente:", error);
+                return res.status(500).json({ error: "Error al registrar el cliente" });
+            }
+
+            if (horarioIdLimpio) {
+                db.query(
+                    'UPDATE horarios SET disponible = 0 WHERE id = ?',
+                    [horarioIdLimpio],
+                    (errUp) => {
+                        if (errUp) {
+                            console.error("Error al marcar horario como ocupado:", errUp);
+                        }
+                        return res.json({ mensaje: "Cliente registrado con éxito", id: resultado.insertId });
+                    }
+                );
+            } else {
+                return res.json({ mensaje: "Cliente registrado con éxito", id: resultado.insertId });
+            }
+        }
+    );
+});
 app.delete('/api/clientes/:id', (req, res) => {
     const { id } = req.params;
     db.query("DELETE FROM clientes WHERE id = ?", [id], (error, resultado) => {
