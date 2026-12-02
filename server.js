@@ -466,7 +466,7 @@ app.put('/api/pagos/:id', (req, res) => {
 });
 
 app.post('/api/citas/agendar', (req, res) => {
-    const { nombre, telefono, servicio_id, fecha, hora } = req.body;
+    const { nombre, telefono, cedula, servicio_id, fecha, hora } = req.body;
     
     const horaCorta = hora ? hora.substring(0, 5) : "";
     const fechaLimpia = fecha ? fecha.split('T')[0] : "";
@@ -497,27 +497,30 @@ app.post('/api/citas/agendar', (req, res) => {
             }
 
             const queryCliente = `
-                INSERT INTO clientes (nombre, telefono, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago) 
-                VALUES (?, ?, 'Con cita', ?, ?, (SELECT precio FROM servicios WHERE id = ? LIMIT 1), 0.00, 'Pendiente')
+                INSERT INTO clientes (nombre, telefono, cedula, tipo_cita, servicio_id, horario_id, monto_total, monto_pagado, estado_pago) 
+                VALUES (?, ?, ?, 'Con cita', ?, ?, (SELECT precio FROM servicios WHERE id = ? LIMIT 1), 0.00, 'Pendiente')
             `;
-            db.query(queryCliente, [nombre, telefono, servicio_id, horarioId, servicio_id], (errCli, resultadoCli) => {
-                if (errCli) {
-                    console.error("Error al registrar cliente:", errCli);
-                    return res.status(500).json({ error: "Error al guardar el cliente" });
-                }
-
-                const actualizarHorario = 'UPDATE horarios SET disponible = 0 WHERE id = ?';
-                db.query(actualizarHorario, [horarioId], (errUp) => {
-                    if (errUp) {
-                        console.error("Error al actualizar disponibilidad de horario:", errUp);
+            db.query(
+                queryCliente,
+                [nombre, telefono, cedula || 'No aplica', servicio_id, horarioId, servicio_id],
+                (errCli, resultadoCli) => {
+                    if (errCli) {
+                        console.error("Error al registrar cliente:", errCli);
+                        return res.status(500).json({ error: "Error al guardar el cliente" });
                     }
-                    res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
-                });
-            });
+
+                    const actualizarHorario = 'UPDATE horarios SET disponible = 0 WHERE id = ?';
+                    db.query(actualizarHorario, [horarioId], (errUp) => {
+                        if (errUp) {
+                            console.error("Error al actualizar disponibilidad de horario:", errUp);
+                        }
+                        res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
+                    });
+                }
+            );
         });
     });
 });
-
 app.post('/api/login', (req, res) => {
     const { usuario, password } = req.body;
 
