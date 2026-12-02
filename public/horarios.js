@@ -84,7 +84,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.stopPropagation();
     });
 
-    // Función auxiliar para formatear hora a 12h (AM/PM)
     function formatearHoraAMPM(horaStr) {
         if (!horaStr) return "";
         const partes = horaStr.substring(0, 5).split(':');
@@ -202,24 +201,35 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const errorHora = document.getElementById("error-hora");
-    let enviandoHorario = false; // Bandera anti-duplicados
+    let enviandoHorario = false;
 
     if (formAgregar) {
         formAgregar.addEventListener("submit", async (e) => {
             e.preventDefault();
             
-            if (enviandoHorario) return; // Si ya se está enviando, ignora el clic extra
+            if (enviandoHorario) return;
             
+            const ahoraSubmit = new Date();
+            const hoySubmit = `${ahoraSubmit.getFullYear()}-${String(ahoraSubmit.getMonth() + 1).padStart(2, '0')}-${String(ahoraSubmit.getDate()).padStart(2, '0')}`;
+            const horaActualCorta = `${String(ahoraSubmit.getHours()).padStart(2, '0')}:${String(ahoraSubmit.getMinutes()).padStart(2, '0')}`;
+
             const fecha = inputFecha.value;
             const hora = document.getElementById("input-hora-valor").value;
 
-            if (fecha < hoyLocal) {
+            if (fecha < hoySubmit) {
                 alert("⚠️ No puedes registrar horarios en una fecha ya pasada.");
                 inputFecha.value = "";
                 return;
             }
 
             const horaCorta = hora.substring(0, 5);
+            if (fecha === hoySubmit && horaCorta < horaActualCorta) {
+                errorHora.textContent = "⚠️ No puedes registrar una hora que ya pasó el día de hoy.";
+                errorHora.style.display = "block";
+                displayHora.style.borderColor = "#e53e3e";
+                return;
+            }
+
             const yaExiste = horariosGlobalesCache.some(h => {
                 const fDb = String(h.fecha || "").split('T')[0];
                 const hDb = String(h.hora || "").substring(0, 5);
@@ -239,8 +249,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             const btnSubmit = formAgregar.querySelector('button[type="submit"]');
             
             try {
-                enviandoHorario = true; // Bloqueamos
-                if (btnSubmit) btnSubmit.disabled = true; // Desactivar botón visualmente
+                enviandoHorario = true;
+                if (btnSubmit) btnSubmit.disabled = true;
 
                 const res = await fetch('/api/horarios', {
                     method: 'POST',
@@ -251,14 +261,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (res.ok) {
                     formAgregar.reset();
                     errorHora.style.display = "none";
-                    inputFecha.setAttribute("min", hoyLocal);
-                    await cargarHorarios(); // Esperar a recargar
+                    inputFecha.setAttribute("min", hoySubmit);
+                    await cargarHorarios();
                 }
             } catch (error) {
                 console.error("Error al agregar horario:", error);
             } finally {
-                enviandoHorario = false; // Liberamos
-                if (btnSubmit) btnSubmit.disabled = false; // Reactivamos botón
+                enviandoHorario = false;
+                if (btnSubmit) btnSubmit.disabled = false;
             }
         });
     }

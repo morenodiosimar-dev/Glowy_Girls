@@ -13,39 +13,48 @@ document.addEventListener("DOMContentLoaded", () => {
             if (contenedorPies) contenedorPies.innerHTML = "";
             if (contenedorSelectServicios) contenedorSelectServicios.innerHTML = "";
 
+            if (!Array.isArray(servicios)) return;
+
             servicios.forEach(serv => {
-                // Renderizar en el catálogo visual
+                const categoria = String(serv.categoria || "").toLowerCase();
+                const precioNum = parseFloat(serv.precio || 0);
+                const duracion = serv.duracion_minutos || 0;
+                const nombreServ = serv.nombre || "Servicio";
+                const descServ = serv.descripcion || "";
+                const iconoServ = serv.icono || "💅";
+
                 const tarjetaHTML = `
                     <div class="tarjeta-servicio ${serv.es_popular ? 'destacado' : ''}">
                         ${serv.es_popular ? '<div class="etiqueta-popular">⭐ MÁS POPULAR</div>' : ''}
-                        <div class="icono-servicio">${serv.icono || '💅'}</div>
+                        <div class="icono-servicio">${iconoServ}</div>
                         <div class="info-servicio">
-                            <h3 class="nombre-servicio">${serv.nombre}</h3>
-                            <p class="detalle-servicio">${serv.descripcion}</p>
+                            <h3 class="nombre-servicio">${nombreServ}</h3>
+                            <p class="detalle-servicio">${descServ}</p>
                             <div class="pie-servicio">
-                                <span class="tiempo-servicio">⏱ ${serv.duracion_minutos} min · $${parseFloat(serv.precio).toFixed(2)}</span>
+                                <span class="tiempo-servicio">⏱ ${duracion} min · $${precioNum.toFixed(2)}</span>
                             </div>
                         </div>
-                        <button class="boton-agendar" data-id="${serv.id}" data-nombre="${serv.nombre}" data-precio="${serv.precio}">Agendar</button>
+                        <button class="boton-agendar" data-id="${serv.id}" data-nombre="${nombreServ}" data-precio="${precioNum}">Agendar</button>
                     </div>
                 `;
 
-                if (serv.categoria.toLowerCase() === 'manos' && contenedorManos) {
+                if (categoria === 'manos' && contenedorManos) {
                     contenedorManos.innerHTML += tarjetaHTML;
-                } else if (serv.categoria.toLowerCase() === 'pies' && contenedorPies) {
+                } else if (categoria === 'pies' && contenedorPies) {
                     contenedorPies.innerHTML += tarjetaHTML;
+                } else if (contenedorManos) {
+                    contenedorManos.innerHTML += tarjetaHTML;
                 }
 
-                // Renderizar en el listado de selección del Paso 2 de la reserva
                 const optionHTML = `
                     <label class="tarjeta-seleccion-servicio">
-                        <input type="radio" name="servicio" value="${serv.nombre} — $${parseFloat(serv.precio).toFixed(2)}" data-id="${serv.id}">
+                        <input type="radio" name="servicio" value="${nombreServ} — $${precioNum.toFixed(2)}" data-id="${serv.id}">
                         <div class="contenido-opcion-servicio">
-                            <span class="icono-opcion">${serv.icono || '💅'}</span>
+                            <span class="icono-opcion">${iconoServ}</span>
                             <div class="info-opcion">
-                                <h4>${serv.nombre}</h4>
-                                <p class="detalle-meta">${serv.duracion_minutos} min · <strong>$${parseFloat(serv.precio).toFixed(2)}</strong></p>
-                                <span class="etiqueta-categoria">${serv.categoria.toLowerCase() === 'manos' ? '💅 Manos' : '🦶 Pies'}</span>
+                                <h4>${nombreServ}</h4>
+                                <p class="detalle-meta">${duracion} min · <strong>$${precioNum.toFixed(2)}</strong></p>
+                                <span class="etiqueta-categoria">${categoria === 'pies' ? '🦶 Pies' : '💅 Manos'}</span>
                             </div>
                         </div>
                     </label>
@@ -68,15 +77,16 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".boton-agendar").forEach(boton => {
             boton.addEventListener("click", (e) => {
                 const nombreServicio = e.target.getAttribute("data-nombre");
+                const seccionReserva = document.getElementById("reserva");
+                if (seccionReserva) {
+                    seccionReserva.scrollIntoView({ behavior: 'smooth' });
+                }
 
-                // Desplazar suavemente hasta la sección de reserva
-                document.getElementById("reserva").scrollIntoView({ behavior: 'smooth' });
-
-                // Marcar el radio button correspondiente en el Paso 2
                 document.querySelectorAll('input[name="servicio"]').forEach(radio => {
-                    if (radio.value.includes(nombreServicio)) {
+                    if (nombreServicio && radio.value.includes(nombreServicio)) {
                         radio.checked = true;
-                        document.getElementById("btn-continuar-2").removeAttribute("disabled");
+                        const btnCont2 = document.getElementById("btn-continuar-2");
+                        if (btnCont2) btnCont2.removeAttribute("disabled");
                         actualizarResumenCita();
                     }
                 });
@@ -118,7 +128,6 @@ document.addEventListener("DOMContentLoaded", () => {
         btnIngresar.addEventListener("click", async (e) => {
             e.preventDefault();
 
-            // Capturar los inputs dentro del modal de login
             const inputUsuario = document.querySelector("#modal-login input[type='text'], #modal-login input[type='email']");
             const inputPassword = document.querySelector("#modal-login input[type='password']");
 
@@ -198,44 +207,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnContinuar1) {
         btnContinuar1.addEventListener("click", () => {
-            panelPaso1.classList.add("oculto");
-            panelPaso2.classList.remove("oculto");
-            indicador1.classList.remove("activo");
-            indicador2.classList.add("activo");
-            etiquetaP1.classList.remove("activo");
-            etiquetaP2.classList.add("activo");
+            if (panelPaso1) panelPaso1.classList.add("oculto");
+            if (panelPaso2) panelPaso2.classList.remove("oculto");
+            if (indicador1) indicador1.classList.remove("activo");
+            if (indicador2) indicador2.classList.add("activo");
+            if (etiquetaP1) etiquetaP1.classList.remove("activo");
+            if (etiquetaP2) etiquetaP2.classList.add("activo");
         });
     }
 
     document.getElementById("btn-atras-2")?.addEventListener("click", () => {
-        panelPaso2.classList.add("oculto");
-        panelPaso1.classList.remove("oculto");
-        indicador2.classList.remove("activo");
-        indicador1.classList.add("activo");
-        etiquetaP2.classList.remove("activo");
-        etiquetaP1.classList.add("activo");
+        if (panelPaso2) panelPaso2.classList.add("oculto");
+        if (panelPaso1) panelPaso1.classList.remove("oculto");
+        if (indicador2) indicador2.classList.remove("activo");
+        if (indicador1) indicador1.classList.add("activo");
+        if (etiquetaP2) etiquetaP2.classList.remove("activo");
+        if (etiquetaP1) etiquetaP1.classList.add("activo");
     });
 
     const btnContinuar2 = document.getElementById("btn-continuar-2");
     if (btnContinuar2) {
         btnContinuar2.addEventListener("click", () => {
-            panelPaso2.classList.add("oculto");
-            panelPaso3.classList.remove("oculto");
-            indicador2.classList.remove("activo");
-            indicador3.classList.add("activo");
-            etiquetaP2.classList.remove("activo");
-            etiquetaP3.classList.add("activo");
+            if (panelPaso2) panelPaso2.classList.add("oculto");
+            if (panelPaso3) panelPaso3.classList.remove("oculto");
+            if (indicador2) indicador2.classList.remove("activo");
+            if (indicador3) indicador3.classList.add("activo");
+            if (etiquetaP2) etiquetaP2.classList.remove("activo");
+            if (etiquetaP3) etiquetaP3.classList.add("activo");
+            cargarHorariosDisponibles();
             actualizarResumenCita();
         });
     }
 
     document.getElementById("btn-atras-3")?.addEventListener("click", () => {
-        panelPaso3.classList.add("oculto");
-        panelPaso2.classList.remove("oculto");
-        indicador3.classList.remove("activo");
-        indicador2.classList.add("activo");
-        etiquetaP3.classList.remove("activo");
-        etiquetaP2.classList.add("activo");
+        if (panelPaso3) panelPaso3.classList.add("oculto");
+        if (panelPaso2) panelPaso2.classList.remove("oculto");
+        if (indicador3) indicador3.classList.remove("activo");
+        if (indicador2) indicador2.classList.add("activo");
+        if (etiquetaP3) etiquetaP3.classList.remove("activo");
+        if (etiquetaP2) etiquetaP2.classList.add("activo");
     });
 
     // --- CARGAR FECHAS Y HORAS DISPONIBLES DESDE LA BD EN EL PASO 3 ---
@@ -249,27 +259,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let horariosGlobales = [];
 
+    function obtenerFechaHoraLocal() {
+        const ahora = new Date();
+        const hoyLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+        const horaActualCorta = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+        return { hoyLocal, horaActualCorta };
+    }
+
+    function esHorarioVigente(fechaStr, horaStr) {
+        const { hoyLocal, horaActualCorta } = obtenerFechaHoraLocal();
+        const soloFecha = String(fechaStr || "").split('T')[0];
+        const horaCorta = String(horaStr || "").substring(0, 5);
+
+        if (!soloFecha || !horaCorta) return false;
+        if (soloFecha > hoyLocal) return true;
+        if (soloFecha === hoyLocal && horaCorta >= horaActualCorta) return true;
+        return false;
+    }
+
     async function cargarHorariosDisponibles() {
         try {
             const respuesta = await fetch('/api/horarios');
             const data = await respuesta.json();
-            
-            // Obtener la fecha actual en formato YYYY-MM-DD
-            const hoyStr = new Date().toISOString().split('T')[0];
 
-            // Filtrar solo los horarios disponibles (true/1) Y cuya fecha sea mayor o igual a hoy
-            horariosGlobales = data.filter(h => 
-                (h.disponible === true || h.disponible === 1) && 
-                h.fecha.split('T')[0] >= hoyStr
+            if (!Array.isArray(data)) return;
+
+            horariosGlobales = data.filter(h =>
+                (h.disponible === true || h.disponible === 1) &&
+                esHorarioVigente(h.fecha, h.hora)
             );
 
             if (contenedorFechas) contenedorFechas.innerHTML = "";
+            if (contenedorHoras) contenedorHoras.innerHTML = "";
+            if (seccionHoras) seccionHoras.classList.add("oculto");
+            if (resumenCita) resumenCita.classList.add("oculto");
+            if (btnConfirmarCita) btnConfirmarCita.setAttribute("disabled", "true");
+            fechaElegida = null;
+            horaElegida = null;
 
-            // Agrupar fechas únicas
-            const fechasUnicas = [...new Set(horariosGlobales.map(h => h.fecha.split('T')[0]))];
+            const fechasUnicas = [...new Set(horariosGlobales.map(h => String(h.fecha).split('T')[0]))];
+
+            if (!contenedorFechas) return;
 
             if (fechasUnicas.length === 0) {
-                contenedorFechas.innerHTML = `<p style="grid-column: span 2; font-size: 0.8rem; color: #a0aec0; text-align: center;">No hay fechas disponibles por el momento.</p>`;
+                contenedorFechas.innerHTML = `<p style="grid-column: span 2; font-size: 0.8rem; color: #a0aec0; text-align: center;">No hay fechas y horas disponibles por el momento.</p>`;
                 return;
             }
 
@@ -278,8 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 btnFecha.type = "button";
                 btnFecha.className = "btn-fecha";
                 btnFecha.setAttribute("data-fecha", fechaStr);
-                
-                // Formato visual legible para el botón
+
                 const [anio, mes, dia] = fechaStr.split('-');
                 const fechaObj = new Date(anio, mes - 1, dia);
                 btnFecha.textContent = fechaObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -289,7 +321,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     btnFecha.classList.add("seleccionado");
                     fechaElegida = fechaStr;
 
-                    // Mostrar horas asociadas a esta fecha
                     mostrarHorasDeFecha(fechaStr);
                 });
 
@@ -334,27 +365,35 @@ document.addEventListener("DOMContentLoaded", () => {
     function mostrarHorasDeFecha(fechaSeleccionada) {
         if (!contenedorHoras) return;
         contenedorHoras.innerHTML = "";
-        seccionHoras.classList.remove("oculto");
+        if (seccionHoras) seccionHoras.classList.remove("oculto");
         horaElegida = null;
         if (resumenCita) resumenCita.classList.add("oculto");
         if (btnConfirmarCita) btnConfirmarCita.setAttribute("disabled", "true");
 
-        const horasFiltradas = horariosGlobales.filter(h => h.fecha.split('T')[0] === fechaSeleccionada);
+        const horasFiltradas = horariosGlobales.filter(h =>
+            String(h.fecha).split('T')[0] === fechaSeleccionada &&
+            esHorarioVigente(h.fecha, h.hora)
+        );
+
+        if (horasFiltradas.length === 0) {
+            contenedorHoras.innerHTML = `<p style="grid-column: span 2; font-size: 0.8rem; color: #a0aec0; text-align: center;">Ya no quedan horas disponibles para este día.</p>`;
+            return;
+        }
 
         horasFiltradas.forEach(h => {
             const btnHora = document.createElement("button");
             btnHora.type = "button";
             btnHora.className = "btn-hora";
-            const horaFormateada24 = h.hora.substring(0, 5); // Valor técnico 24h
-            const horaLegibleAMPM = formatearHoraAMPM(h.hora); // Texto visual AM/PM
-            
+            const horaFormateada24 = String(h.hora || "").substring(0, 5);
+            const horaLegibleAMPM = formatearHoraAMPM(h.hora);
+
             btnHora.setAttribute("data-hora", horaFormateada24);
             btnHora.textContent = horaLegibleAMPM;
 
             btnHora.addEventListener("click", () => {
                 document.querySelectorAll(".btn-hora").forEach(b => b.classList.remove("seleccionado"));
                 btnHora.classList.add("seleccionado");
-                horaElegida = horaFormateada24; // Mantiene el valor para enviar al servidor
+                horaElegida = horaFormateada24;
 
                 actualizarResumenCita();
             });
@@ -363,26 +402,32 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Llamar a la función cuando el usuario llega al Paso 2 o al cargar la página
     cargarHorariosDisponibles();
 
     // --- 4. GUARDAR EN LA DB AL CONFIRMAR CITA ---
     const panelExito = document.getElementById("panel-exito");
-    
+
     if (btnConfirmarCita) {
         btnConfirmarCita.addEventListener("click", async () => {
+            if (!fechaElegida || !horaElegida || !esHorarioVigente(fechaElegida, horaElegida)) {
+                alert("⚠️ Ese horario ya no está disponible o ya pasó. Selecciona otro.");
+                await cargarHorariosDisponibles();
+                return;
+            }
+
             const servicioSeleccionado = document.querySelector('input[name="servicio"]:checked');
             const servicioId = servicioSeleccionado ? servicioSeleccionado.getAttribute("data-id") : 1;
 
             const datosCita = {
-                nombre: inputNombre.value.trim(),
-                telefono: inputTelefono.value.trim(),
+                nombre: inputNombre ? inputNombre.value.trim() : "",
+                telefono: inputTelefono ? inputTelefono.value.trim() : "",
                 servicio_id: servicioId,
-                fecha: fechaElegida, // Uso correcto de la fecha seleccionada dinámicamente
+                fecha: fechaElegida,
                 hora: horaElegida + ":00"
             };
 
             try {
+                btnConfirmarCita.disabled = true;
                 const response = await fetch('/api/citas/agendar', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -391,9 +436,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const resultado = await response.json();
                 if (response.ok) {
-                    panelPaso3.classList.add("oculto");
+                    if (panelPaso3) panelPaso3.classList.add("oculto");
                     if (document.getElementById("exito-fechahora")) {
-                        document.getElementById("exito-fechahora").innerText = `${fechaElegida} a las ${horaElegida}`;
+                        document.getElementById("exito-fechahora").innerText = `${fechaElegida} a las ${formatearHoraAMPM(horaElegida + ":00")}`;
                     }
                     if (document.getElementById("exito-servicio") && servicioSeleccionado) {
                         document.getElementById("exito-servicio").innerText = servicioSeleccionado.value.split("—")[0].trim();
@@ -401,10 +446,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (panelExito) panelExito.classList.remove("oculto");
                 } else {
                     alert("Error al registrar la cita: " + resultado.error);
+                    btnConfirmarCita.disabled = false;
                 }
             } catch (error) {
                 console.error("Error de red:", error);
                 alert("No se pudo conectar con el servidor para guardar la cita.");
+                btnConfirmarCita.disabled = false;
             }
         });
     }

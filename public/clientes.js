@@ -155,20 +155,26 @@ document.addEventListener("DOMContentLoaded", async () => {
                 selectServicio.innerHTML += `<option value="${s.id}">${s.nombre} ($${s.precio})</option>`;
             });
 
-            const resHorarios = await fetch('/api/horarios');
+const resHorarios = await fetch('/api/horarios');
 const horarios = await resHorarios.json();
 const selectHorario = document.getElementById("reg-horario");
 selectHorario.innerHTML = '<option value="">Seleccionar horario</option>';
 
 const ahora = new Date();
 const hoyLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+const horaActualCorta = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
 
 horarios
     .filter(h => {
         const rawFecha = h.fecha || h.fecha_ || h.dia || "";
         const soloFecha = String(rawFecha).split('T')[0];
-        const estaDisponible = h.disponible === 1 || h.disponible === true || h.disponible === undefined;
-        return soloFecha && soloFecha >= hoyLocal && estaDisponible;
+        const horaCorta = String(h.hora || "").substring(0, 5);
+        const estaDisponible = h.disponible === 1 || h.disponible === true;
+
+        if (!soloFecha || !estaDisponible) return false;
+        if (soloFecha > hoyLocal) return true;
+        if (soloFecha === hoyLocal && horaCorta >= horaActualCorta) return true;
+        return false;
     })
     .forEach(h => {
         const rawFecha = h.fecha || h.fecha_ || h.dia || "";
@@ -176,8 +182,7 @@ horarios
         const fechaFormateada = soloFecha.replace(/-/g, '/');
         const horaFormateada = formatearHoraAMPM(h.hora);
         selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${horaFormateada}</option>`;
-    });
-        } catch (e) {
+    });        } catch (e) {
             console.error("Error al cargar opciones del formulario:", e);
         }
     }
