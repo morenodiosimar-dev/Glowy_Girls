@@ -609,7 +609,7 @@ async function obtenerWebPush() {
 
     if (!vapidConfigurado) {
         webpushClient.setVapidDetails(
-            process.env.VAPID_SUBJECT || 'mailto:morenodiosimar@gmail.com',
+            process.env.VAPID_SUBJECT || 'mailto:linyerbisduran@gmail.com',
             process.env.VAPID_PUBLIC_KEY,
             process.env.VAPID_PRIVATE_KEY
         );
