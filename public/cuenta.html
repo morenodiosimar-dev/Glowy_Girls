@@ -11,16 +11,30 @@
 
     <div class="contenedor-movil">
         <!-- Barra Superior -->
+        <!-- Barra Superior -->
+        <!-- Barra Superior -->
         <header class="header-dashboard">
             <button class="btn-menu" id="btn-menu">☰</button>
             <div class="logo-area">
                 <span class="logo-icono">📊</span>
                 <span class="logo-texto">Inicio</span>
             </div>
-            <div class="avatar-propietaria">L</div>
+            <div class="header-acciones">
+                <button type="button" id="btn-notificaciones" class="btn-noti" title="Notificaciones" aria-label="Notificaciones">🔔</button>
+                <div class="avatar-propietaria">L</div>
+            </div>
         </header>
 
-        <!-- Contenido Desplazable -->
+        <!-- Panel Desplegable de Notificaciones -->
+        <div class="panel-notificaciones oculto" id="panel-notificaciones">
+            <div class="panel-noti-header">
+                <h4>🔔 Notificaciones</h4>
+                <button type="button" id="btn-activar-noti" class="btn-activar-push-mini">Activar push</button>
+            </div>
+            <div class="panel-noti-lista" id="lista-notificaciones-panel">
+                <p class="noti-vacia">Cargando notificaciones...</p>
+            </div>
+        </div><!-- Contenido Desplazable -->
         <main class="dashboard-scroll">
             
             <!-- Tarjeta de Bienvenida -->

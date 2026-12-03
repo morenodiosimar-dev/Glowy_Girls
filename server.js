@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const mysql = require('mysql2');
 const cors = require('cors');
+const webpush = require('web-push');
 require('dotenv').config();
 
 const app = express();
@@ -61,6 +62,14 @@ db.on('error', (err) => {
         console.error('⚠️ Conexión perdida. El pool intentará reconectar automáticamente.');
     }
 });
+
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(
+        process.env.VAPID_SUBJECT || 'mailto:morenodiosimar@gmail.com',
+        process.env.VAPID_PUBLIC_KEY,
+        process.env.VAPID_PRIVATE_KEY
+    );
+}
 
 const sendHtml = (filename) => (req, res) => {
     res.sendFile(path.join(publicPath, filename));
@@ -397,6 +406,7 @@ app.post('/api/clientes', (req, res) => {
         }
     );
 });
+
 app.delete('/api/clientes/:id', (req, res) => {
     const { id } = req.params;
     db.query("DELETE FROM clientes WHERE id = ?", [id], (error, resultado) => {
@@ -514,13 +524,147 @@ app.post('/api/citas/agendar', (req, res) => {
                         if (errUp) {
                             console.error("Error al actualizar disponibilidad de horario:", errUp);
                         }
-                        res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
+                        enviarNotificacionNuevaCita(nombre, fechaLimpia, horaCorta);
+                        return res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
                     });
                 }
             );
         });
     });
 });
+
+app.get("/api/push/public-key", (req, res) => {
+    res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || "" });
+});
+
+app.post("/api/push/suscribir", (req, res) => {
+    const { endpoint, keys } = req.body || {};
+    if (!endpoint || !keys?.p256dh || !keys?.auth) {
+        return res.status(400).json({ error: "Suscripción push incompleta" });
+    }
+
+    const sql = `
+        INSERT INTO suscripciones_push (endpoint, p256dh, auth)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth)
+    `;
+
+    db.query(sql, [endpoint, keys.p256dh, keys.auth], (err) => {
+        if (err) {
+            console.error("Error al guardar suscripción push:", err);
+            return res.status(500).json({ error: "Error al guardar suscripción" });
+        }
+        res.json({ ok: true, mensaje: "Notificaciones activadas en este dispositivo" });
+    });
+});
+
+// Obtener historial y contador de no leídas
+app.get('/api/notificaciones', (req, res) => {
+    const sqlLista = `
+        SELECT id, titulo, mensaje, url, leida, creada_en
+        FROM notificaciones_push
+        ORDER BY id DESC
+        LIMIT 15
+    `;
+    const sqlConteo = `
+        SELECT COUNT(*) AS sinLeer
+        FROM notificaciones_push
+        WHERE leida = 0
+    `;
+
+    db.query(sqlLista, (err, filas) => {
+        if (err) {
+            console.error("Error al consultar notificaciones:", err);
+            return res.status(500).json({ error: "Error al obtener notificaciones" });
+        }
+
+        db.query(sqlConteo, (err2, conteoRes) => {
+            if (err2) {
+                console.error("Error al contar notificaciones:", err2);
+                return res.status(500).json({ error: "Error al contar notificaciones" });
+            }
+
+            res.json({
+                sinLeer: Number(conteoRes[0]?.sinLeer || 0),
+                notificaciones: filas
+            });
+        });
+    });
+});
+
+// Marcar todas como leídas al abrir la campana
+app.post('/api/notificaciones/marcar-leidas', (req, res) => {
+    db.query("UPDATE notificaciones_push SET leida = 1 WHERE leida = 0", (err) => {
+        if (err) {
+            console.error("Error al marcar notificaciones como leídas:", err);
+            return res.status(500).json({ error: "Error al actualizar notificaciones" });
+        }
+        res.json({ ok: true, sinLeer: 0 });
+    });
+});
+
+function enviarNotificacionNuevaCita(nombreCliente, fecha, horaCorta) {
+    const titulo = "Glowy Girls — Nueva clienta 💅";
+    const cuerpo = `${nombreCliente} agendó para ${fecha} a las ${horaCorta}`;
+    const destino = "/clientes.html";
+
+    // Guardar en historial de la base de datos y mantener solo las últimas 30
+    db.query(
+        "INSERT INTO notificaciones_push (titulo, mensaje, url, leida) VALUES (?, ?, ?, 0)",
+        [titulo, cuerpo, destino],
+        (errIns) => {
+            if (errIns) {
+                console.error("Error guardando notificación en BD:", errIns);
+                return;
+            }
+
+            db.query(
+                `DELETE FROM notificaciones_push
+                 WHERE id NOT IN (
+                     SELECT id FROM (
+                         SELECT id FROM notificaciones_push ORDER BY id DESC LIMIT 30
+                     ) AS ultimas
+                 )`,
+                (errClean) => {
+                    if (errClean) {
+                        console.error("Error limpiando notificaciones antiguas:", errClean);
+                    }
+                }
+            );
+        }
+    );
+
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
+
+    const payload = JSON.stringify({
+        title: titulo,
+        body: cuerpo,
+        url: destino
+    });
+
+    db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
+        if (err || !Array.isArray(filas) || filas.length === 0) return;
+
+        filas.forEach((sub) => {
+            const pushConfig = {
+                endpoint: sub.endpoint,
+                keys: {
+                    p256dh: sub.p256dh,
+                    auth: sub.auth
+                }
+            };
+
+            webpush.sendNotification(pushConfig, payload).catch((error) => {
+                if (error.statusCode === 410 || error.statusCode === 404) {
+                    db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
+                } else {
+                    console.error("Error enviando push:", error.message);
+                }
+            });
+        });
+    });
+}
+
 app.post('/api/login', (req, res) => {
     const { usuario, password } = req.body;
 
