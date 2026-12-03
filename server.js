@@ -466,7 +466,7 @@ app.put('/api/pagos/:id', (req, res) => {
     });
 });
 
-app.post('/api/citas/agendar', (req, res) => {
+app.post('/api/citas/agendar', async (req, res) => {
     const { nombre, telefono, cedula, servicio_id, fecha, hora } = req.body;
     
     const horaCorta = hora ? hora.substring(0, 5) : "";
@@ -511,11 +511,11 @@ app.post('/api/citas/agendar', (req, res) => {
                     }
 
                     const actualizarHorario = 'UPDATE horarios SET disponible = 0 WHERE id = ?';
-                    db.query(actualizarHorario, [horarioId], (errUp) => {
+                    db.query(actualizarHorario, [horarioId], async (errUp) => {
                         if (errUp) {
                             console.error("Error al actualizar disponibilidad de horario:", errUp);
                         }
-                        enviarNotificacionNuevaCita(nombre, fechaLimpia, horaCorta);
+                        await enviarNotificacionNuevaCita(nombre, fechaLimpia, horaCorta);
                         return res.json({ mensaje: "¡Cita agendada con éxito!", id: resultadoCli.insertId });
                     });
                 }
@@ -650,7 +650,7 @@ function enviarNotificacionNuevaCita(nombreCliente, fecha, horaCorta) {
         }
     );
 
-    obtenerWebPush()
+    return obtenerWebPush()
         .then((wp) => {
             if (!wp) return;
 
@@ -660,25 +660,31 @@ function enviarNotificacionNuevaCita(nombreCliente, fecha, horaCorta) {
                 url: destino
             });
 
-            db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
-                if (err || !Array.isArray(filas) || filas.length === 0) return;
+            return new Promise((resolve) => {
+                db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
+                    if (err || !Array.isArray(filas) || filas.length === 0) {
+                        return resolve();
+                    }
 
-                filas.forEach((sub) => {
-                    const pushConfig = {
-                        endpoint: sub.endpoint,
-                        keys: {
-                            p256dh: sub.p256dh,
-                            auth: sub.auth
-                        }
-                    };
+                    const envios = filas.map((sub) => {
+                        const pushConfig = {
+                            endpoint: sub.endpoint,
+                            keys: {
+                                p256dh: sub.p256dh,
+                                auth: sub.auth
+                            }
+                        };
 
-                    wp.sendNotification(pushConfig, payload).catch((error) => {
-                        if (error.statusCode === 410 || error.statusCode === 404) {
-                            db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
-                        } else {
-                            console.error("Error enviando push:", error.message);
-                        }
+                        return wp.sendNotification(pushConfig, payload).catch((error) => {
+                            if (error.statusCode === 410 || error.statusCode === 404) {
+                                db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
+                            } else {
+                                console.error("Error enviando push:", error.message);
+                            }
+                        });
                     });
+
+                    Promise.allSettled(envios).then(() => resolve());
                 });
             });
         })
