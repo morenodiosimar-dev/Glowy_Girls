@@ -2,7 +2,6 @@ const express = require('express');
 const path = require('path');
 const mysql = require('mysql2');
 const cors = require('cors');
-const webpush = require('web-push');
 require('dotenv').config();
 
 const app = express();
@@ -62,14 +61,6 @@ db.on('error', (err) => {
         console.error('⚠️ Conexión perdida. El pool intentará reconectar automáticamente.');
     }
 });
-
-if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-    webpush.setVapidDetails(
-        process.env.VAPID_SUBJECT || 'mailto:morenodiosimar@gmail.com',
-        process.env.VAPID_PUBLIC_KEY,
-        process.env.VAPID_PRIVATE_KEY
-    );
-}
 
 const sendHtml = (filename) => (req, res) => {
     res.sendFile(path.join(publicPath, filename));
@@ -558,37 +549,6 @@ app.post("/api/push/suscribir", (req, res) => {
     });
 });
 
-function enviarNotificacionNuevaCita(nombreCliente, fecha, horaCorta) {
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
-
-    const payload = JSON.stringify({
-        title: "Glowy Girls — Nueva clienta 💅",
-        body: `${nombreCliente} agendó para ${fecha} a las ${horaCorta}`,
-        url: "/clientes.html"
-    });
-
-    db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
-        if (err || !Array.isArray(filas) || filas.length === 0) return;
-
-        filas.forEach((sub) => {
-            const pushConfig = {
-                endpoint: sub.endpoint,
-                keys: {
-                    p256dh: sub.p256dh,
-                    auth: sub.auth
-                }
-            };
-
-            webpush.sendNotification(pushConfig, payload).catch((error) => {
-                if (error.statusCode === 410 || error.statusCode === 404) {
-                    db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
-                } else {
-                    console.error("Error enviando push:", error.message);
-                }
-            });
-        });
-    });
-}
 // Obtener historial y contador de no leídas
 app.get('/api/notificaciones', (req, res) => {
     const sqlLista = `
@@ -634,52 +594,99 @@ app.post('/api/notificaciones/marcar-leidas', (req, res) => {
     });
 });
 
+let webpushClient = null;
+let vapidConfigurado = false;
+
+async function obtenerWebPush() {
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+        return null;
+    }
+
+    if (!webpushClient) {
+        const mod = await import('web-push');
+        webpushClient = mod.default || mod;
+    }
+
+    if (!vapidConfigurado) {
+        webpushClient.setVapidDetails(
+            process.env.VAPID_SUBJECT || 'mailto:morenodiosimar@gmail.com',
+            process.env.VAPID_PUBLIC_KEY,
+            process.env.VAPID_PRIVATE_KEY
+        );
+        vapidConfigurado = true;
+    }
+
+    return webpushClient;
+}
+
 function enviarNotificacionNuevaCita(nombreCliente, fecha, horaCorta) {
     const titulo = "Glowy Girls — Nueva clienta 💅";
     const cuerpo = `${nombreCliente} agendó para ${fecha} a las ${horaCorta}`;
     const destino = "/clientes.html";
 
-    // Guardar en historial de la base de datos
+    // Guardar en historial de la base de datos y mantener solo las últimas 30
     db.query(
         "INSERT INTO notificaciones_push (titulo, mensaje, url, leida) VALUES (?, ?, ?, 0)",
         [titulo, cuerpo, destino],
         (errIns) => {
             if (errIns) {
                 console.error("Error guardando notificación en BD:", errIns);
+                return;
             }
+
+            db.query(
+                `DELETE FROM notificaciones_push
+                 WHERE id NOT IN (
+                     SELECT id FROM (
+                         SELECT id FROM notificaciones_push ORDER BY id DESC LIMIT 30
+                     ) AS ultimas
+                 )`,
+                (errClean) => {
+                    if (errClean) {
+                        console.error("Error limpiando notificaciones antiguas:", errClean);
+                    }
+                }
+            );
         }
     );
 
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
+    obtenerWebPush()
+        .then((wp) => {
+            if (!wp) return;
 
-    const payload = JSON.stringify({
-        title: titulo,
-        body: cuerpo,
-        url: destino
-    });
-
-    db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
-        if (err || !Array.isArray(filas) || filas.length === 0) return;
-
-        filas.forEach((sub) => {
-            const pushConfig = {
-                endpoint: sub.endpoint,
-                keys: {
-                    p256dh: sub.p256dh,
-                    auth: sub.auth
-                }
-            };
-
-            webpush.sendNotification(pushConfig, payload).catch((error) => {
-                if (error.statusCode === 410 || error.statusCode === 404) {
-                    db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
-                } else {
-                    console.error("Error enviando push:", error.message);
-                }
+            const payload = JSON.stringify({
+                title: titulo,
+                body: cuerpo,
+                url: destino
             });
+
+            db.query("SELECT id, endpoint, p256dh, auth FROM suscripciones_push", (err, filas) => {
+                if (err || !Array.isArray(filas) || filas.length === 0) return;
+
+                filas.forEach((sub) => {
+                    const pushConfig = {
+                        endpoint: sub.endpoint,
+                        keys: {
+                            p256dh: sub.p256dh,
+                            auth: sub.auth
+                        }
+                    };
+
+                    wp.sendNotification(pushConfig, payload).catch((error) => {
+                        if (error.statusCode === 410 || error.statusCode === 404) {
+                            db.query("DELETE FROM suscripciones_push WHERE id = ?", [sub.id], () => {});
+                        } else {
+                            console.error("Error enviando push:", error.message);
+                        }
+                    });
+                });
+            });
+        })
+        .catch((err) => {
+            console.error("Error cargando web-push:", err.message);
         });
-    });
 }
+
 app.post('/api/login', (req, res) => {
     const { usuario, password } = req.body;
 
