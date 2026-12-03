@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const errorTelefono = document.getElementById("error-telefono");
     const inputCedula = document.getElementById("reg-cedula");
     const errorCedula = document.getElementById("error-cedula");
+    const chkCedulaNoAplica = document.getElementById("chk-cedula-no-aplica");
     const inputTotal = document.getElementById("reg-total");
     const errorTotal = document.getElementById("error-total");
     const inputPagado = document.getElementById("reg-pagado");
@@ -43,13 +44,35 @@ document.addEventListener("DOMContentLoaded", async () => {
         e.target.value = valorLimpio;
     });
 
-    // Validar cedula: Solo números
+    // Checkbox "No aplica" para cédula
+    if (chkCedulaNoAplica) {
+        chkCedulaNoAplica.addEventListener("change", () => {
+            if (chkCedulaNoAplica.checked) {
+                inputCedula.value = "No aplica";
+                inputCedula.disabled = true;
+                inputCedula.removeAttribute("required");
+                errorCedula.style.display = "none";
+                inputCedula.style.borderColor = "#f8bbd0";
+                inputCedula.style.backgroundColor = "#f7fafc";
+            } else {
+                inputCedula.value = "";
+                inputCedula.disabled = false;
+                inputCedula.setAttribute("required", "true");
+                inputCedula.style.backgroundColor = "";
+                inputCedula.focus();
+            }
+        });
+    }
+
+    // Validar cedula: Solo números cuando el checkbox no está marcado
     inputCedula.addEventListener("input", (e) => {
+        if (chkCedulaNoAplica && chkCedulaNoAplica.checked) return;
+
         let valorOriginal = e.target.value;
         let valorLimpio = valorOriginal.replace(/[^0-9]/g, '');
 
         if (valorOriginal !== valorLimpio) {
-            errorCedula.textContent = "⚠️ La cedula solo debe contener números (ej. 12345678).";
+            errorCedula.textContent = "⚠️ La cédula solo debe contener números (o marca 'No aplica').";
             errorCedula.style.display = "block";
             inputCedula.style.borderColor = "#e53e3e";
         } else if (valorLimpio === "") {
@@ -155,34 +178,35 @@ document.addEventListener("DOMContentLoaded", async () => {
                 selectServicio.innerHTML += `<option value="${s.id}">${s.nombre} ($${s.precio})</option>`;
             });
 
-const resHorarios = await fetch('/api/horarios');
-const horarios = await resHorarios.json();
-const selectHorario = document.getElementById("reg-horario");
-selectHorario.innerHTML = '<option value="">Seleccionar horario</option>';
+            const resHorarios = await fetch('/api/horarios');
+            const horarios = await resHorarios.json();
+            const selectHorario = document.getElementById("reg-horario");
+            selectHorario.innerHTML = '<option value="">Seleccionar horario</option>';
 
-const ahora = new Date();
-const hoyLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-const horaActualCorta = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+            const ahora = new Date();
+            const hoyLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+            const horaActualCorta = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
 
-horarios
-    .filter(h => {
-        const rawFecha = h.fecha || h.fecha_ || h.dia || "";
-        const soloFecha = String(rawFecha).split('T')[0];
-        const horaCorta = String(h.hora || "").substring(0, 5);
-        const estaDisponible = h.disponible === 1 || h.disponible === true;
+            horarios
+                .filter(h => {
+                    const rawFecha = h.fecha || h.fecha_ || h.dia || "";
+                    const soloFecha = String(rawFecha).split('T')[0];
+                    const horaCorta = String(h.hora || "").substring(0, 5);
+                    const estaDisponible = h.disponible === 1 || h.disponible === true;
 
-        if (!soloFecha || !estaDisponible) return false;
-        if (soloFecha > hoyLocal) return true;
-        if (soloFecha === hoyLocal && horaCorta >= horaActualCorta) return true;
-        return false;
-    })
-    .forEach(h => {
-        const rawFecha = h.fecha || h.fecha_ || h.dia || "";
-        const soloFecha = String(rawFecha).split('T')[0];
-        const fechaFormateada = soloFecha.replace(/-/g, '/');
-        const horaFormateada = formatearHoraAMPM(h.hora);
-        selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${horaFormateada}</option>`;
-    });        } catch (e) {
+                    if (!soloFecha || !estaDisponible) return false;
+                    if (soloFecha > hoyLocal) return true;
+                    if (soloFecha === hoyLocal && horaCorta >= horaActualCorta) return true;
+                    return false;
+                })
+                .forEach(h => {
+                    const rawFecha = h.fecha || h.fecha_ || h.dia || "";
+                    const soloFecha = String(rawFecha).split('T')[0];
+                    const fechaFormateada = soloFecha.replace(/-/g, '/');
+                    const horaFormateada = formatearHoraAMPM(h.hora);
+                    selectHorario.innerHTML += `<option value="${h.id}">${fechaFormateada} - ${horaFormateada}</option>`;
+                });
+        } catch (e) {
             console.error("Error al cargar opciones del formulario:", e);
         }
     }
@@ -301,54 +325,62 @@ horarios
     });
 
     // Envío del formulario protegido contra doble clic
-formNuevoCliente.addEventListener("submit", async (e) => {
-    e.preventDefault();
+    formNuevoCliente.addEventListener("submit", async (e) => {
+        e.preventDefault();
 
-    const btnSubmit = formNuevoCliente.querySelector('button[type="submit"]');
-    if (btnSubmit.disabled) return;
+        const btnSubmit = formNuevoCliente.querySelector('button[type="submit"]');
+        if (btnSubmit.disabled) return;
 
-    const total = parseFloat(document.getElementById("reg-total").value) || 0;
-    const pagado = parseFloat(document.getElementById("reg-pagado").value) || 0;
+        const total = parseFloat(document.getElementById("reg-total").value) || 0;
+        const pagado = parseFloat(document.getElementById("reg-pagado").value) || 0;
 
-    let estado = "Pendiente";
-    if (pagado >= total && total > 0) estado = "Pagado";
-    else if (pagado > 0) estado = "Parcial";
+        let estado = "Pendiente";
+        if (pagado >= total && total > 0) estado = "Pagado";
+        else if (pagado > 0) estado = "Parcial";
 
-    const nuevoCliente = {
-        nombre: document.getElementById("reg-nombre").value,
-        telefono: document.getElementById("reg-telefono").value,
-        cedula: document.getElementById("reg-cedula").value,
-        tipo_cita: document.getElementById("reg-tipo").value,
-        servicio_id: document.getElementById("reg-servicio").value,
-        horario_id: document.getElementById("reg-horario").value,
-        monto_total: total,
-        monto_pagado: pagado,
-        estado_pago: estado,
-        nota: document.getElementById("reg-nota").value
-    };
+        const cedulaFinal = (chkCedulaNoAplica && chkCedulaNoAplica.checked)
+            ? "No aplica"
+            : inputCedula.value.trim();
 
-    try {
-        btnSubmit.disabled = true;
-        const res = await fetch('/api/clientes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(nuevoCliente)
-        });
+        const nuevoCliente = {
+            nombre: document.getElementById("reg-nombre").value,
+            telefono: document.getElementById("reg-telefono").value,
+            cedula: cedulaFinal,
+            tipo_cita: document.getElementById("reg-tipo").value,
+            servicio_id: document.getElementById("reg-servicio").value,
+            horario_id: document.getElementById("reg-horario").value,
+            monto_total: total,
+            monto_pagado: pagado,
+            estado_pago: estado,
+            nota: document.getElementById("reg-nota").value
+        };
 
-        if (res.ok) {
-            formNuevoCliente.reset();
-            formContainer.classList.add("oculto");
-            await cargarClientes();
-            await cargarDatosFormulario(); // Refresca horarios disponibles tras asignar uno
-        } else {
-            alert("Error al guardar el cliente.");
+        try {
+            btnSubmit.disabled = true;
+            const res = await fetch('/api/clientes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(nuevoCliente)
+            });
+
+            if (res.ok) {
+                formNuevoCliente.reset();
+                inputCedula.disabled = false;
+                inputCedula.setAttribute("required", "true");
+                inputCedula.style.backgroundColor = "";
+                errorCedula.style.display = "none";
+                formContainer.classList.add("oculto");
+                await cargarClientes();
+                await cargarDatosFormulario(); // Refresca horarios disponibles tras asignar uno
+            } else {
+                alert("Error al guardar el cliente.");
+            }
+        } catch (err) {
+            console.error("Error en la petición:", err);
+        } finally {
+            btnSubmit.disabled = false;
         }
-    } catch (err) {
-        console.error("Error en la petición:", err);
-    } finally {
-        btnSubmit.disabled = false;
-    }
-});
+    });
 
     // --- LÓGICA DEL MODAL DE ELIMINACIÓN ---
     const modalEliminar = document.getElementById("modal-eliminar");

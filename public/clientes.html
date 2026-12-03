@@ -48,12 +48,15 @@
                         <small id="error-telefono" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
 
                     </div>
-                    <div class="input-grupo">
-                        <label>Cédula</label>
-                        <input type="text" id="reg-cedula" placeholder="12345678" required>
-                        <small id="error-cedula" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
-
-                    </div>
+                   <div class="input-grupo">
+    <label>Cédula</label>
+    <input type="text" id="reg-cedula" placeholder="12345678" required>
+    <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.82rem; font-weight: 500; color: #555; cursor: pointer;">
+        <input type="checkbox" id="chk-cedula-no-aplica" style="width: auto; accent-color: #d53f8c; cursor: pointer;">
+        No aplica (sin cédula)
+    </label>
+    <small id="error-cedula" style="color: #e53e3e; font-size: 0.72rem; display: none; margin-top: 4px; font-weight: 600;"></small>
+</div>
                     <div class="input-grupo">
                         <label>Tipo de Visita *</label>
                         <select id="reg-tipo">
